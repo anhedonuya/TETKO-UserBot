@@ -23,6 +23,7 @@ class Command:
         aliases: list[str] | None = None,
         doc: Any = "",
         only_for: str | None = None,
+        rate_limit: dict | None = None,
         **kwargs: Any,
     ):
         self.name = name
@@ -31,6 +32,7 @@ class Command:
         self.aliases: list[str] = list(aliases or [])
         self.doc = doc
         self.only_for = only_for
+        self.rate_limit = rate_limit
         self.kwargs = kwargs
 
     async def call(self, client, event, args: list[str]):

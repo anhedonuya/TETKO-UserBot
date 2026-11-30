@@ -30,9 +30,31 @@ def command(
             "aliases": list(aliases or []),
             "doc": final_doc,
             "only_for": only_for,
+            "rate_limit": getattr(func, "__tetko_rate_limit__", None),
             "kwargs": kwargs,
         }
         return func
+    return decorator
+
+
+def rate_limit(count: int = 3, seconds: float = 60.0, ignore_owner: bool = True) -> Callable:
+    """@rate_limit — ограничение на вызов команды.
+
+    count: сколько раз можно вызвать за seconds секунд
+    seconds: окно в секундах
+    ignore_owner: не ограничивать владельца
+    """
+    def decorator(func: Callable) -> Callable:
+        func.__tetko_rate_limit__ = {
+            "count": int(count),
+            "seconds": float(seconds),
+            "ignore_owner": bool(ignore_owner),
+        }
+        return func
+    if count is not None and callable(count):
+        fn = count
+        fn.__tetko_rate_limit__ = {"count": 3, "seconds": 60.0, "ignore_owner": True}
+        return fn
     return decorator
 
 

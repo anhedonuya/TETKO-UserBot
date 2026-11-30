@@ -131,6 +131,7 @@ class Kernel:
             import threading as _th
             self._inline_cb_lock = _th.Lock()
         self._loop_tasks: list[asyncio.Task] = []
+        self._rate_limits: dict[str, dict[int, list[float]]] = {}
         self.client.kernel = self
         self.client.loader = self.loader
         self.client.registry = self.registry
@@ -254,6 +255,18 @@ class Kernel:
 
             task = asyncio.create_task(loop_runner())
             self._loop_tasks.append(task)
+
+    def check_rate_limit(self, cmd_name: str, user_id: int, count: int, seconds: float) -> bool:
+        import time as _t
+        now = _t.time()
+        cmd_map = self._rate_limits.setdefault(cmd_name, {})
+        user_ts = cmd_map.setdefault(user_id, [])
+        cutoff = now - seconds
+        user_ts[:] = [ts for ts in user_ts if ts > cutoff]
+        if len(user_ts) >= count:
+            return False
+        user_ts.append(now)
+        return True
 
     async def stop(self) -> None:
         """Остановка ядра и корректная выгрузка модулей."""

@@ -63,6 +63,27 @@ class EventDispatcher:
                                 pass
                             return
 
+                    if command.rate_limit:
+                        rl = command.rate_limit
+                        kernel = getattr(client, "kernel", None)
+                        _is_owner = (
+                            self.context is not None
+                            and self.context.is_owner(getattr(event, "sender_id", None))
+                        )
+                        if not (rl.get("ignore_owner", True) and _is_owner) and kernel is not None:
+                            _ok = kernel.check_rate_limit(
+                                command.name,
+                                getattr(event, "sender_id", 0),
+                                int(rl.get("count", 3)),
+                                float(rl.get("seconds", 60.0)),
+                            )
+                            if not _ok:
+                                try:
+                                    await event.edit("⏳ Слишком часто. Подожди немного.")
+                                except Exception:
+                                    pass
+                                return
+
                     try:
                         if hasattr(command.module, "client"):
                             try:

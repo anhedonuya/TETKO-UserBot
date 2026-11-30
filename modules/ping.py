@@ -6,6 +6,7 @@ import time
 from telethon.tl.types import InputMediaWebPage
 
 from core.tetko import Module, command, shell
+from core.tetko.decorators import rate_limit
 
 log = logging.getLogger("TETKO.module.ping")
 
@@ -148,6 +149,7 @@ class PingModule(Module):
             return None
 
     @command(name="ping", description="Ping tetko subsystems")
+    @rate_limit(count=3, seconds=60, ignore_owner=True)
     async def ping_cmd(self, event):
         await event.edit(_term([
             PROMPT + " ping --tetko",
