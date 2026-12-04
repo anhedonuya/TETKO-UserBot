@@ -3,7 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import locale
 import os
+import platform
+import subprocess
 import sys
 from pathlib import Path
 
@@ -61,6 +64,85 @@ _no_color = os.environ.get("NO_COLOR") is not None and os.environ.get("NO_COLOR"
 if _no_color or (not _force_color and not sys.stdout.isatty()):
     C_RESET = C_BOLD = C_DIM = C_ITAL = C_UNDER = ""
     C_RED = C_GREEN = C_YELLOW = C_BLUE = C_MAG = C_CYAN = C_GRAY = ""
+
+
+
+def _read_system_property(name):
+    try:
+        result = subprocess.run(
+            ["getprop", name],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        return result.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _normalize_locale(value):
+    if not value:
+        return None
+
+    value = value.split(".")[0].split("@")[0].replace("_", "-")
+    parts = value.split("-")
+
+    if not parts or not parts[0]:
+        return None
+
+    parts[0] = parts[0].lower()
+
+    if len(parts) > 1:
+        parts[1] = parts[1].upper()
+
+    return "-".join(parts)
+
+
+def _get_device_info():
+    manufacturer = _read_system_property("ro.product.manufacturer")
+    model = (
+        _read_system_property("ro.product.marketname")
+        or _read_system_property("ro.product.model")
+    )
+
+    if manufacturer and model:
+        device_model = (
+            model if manufacturer.lower() in model.lower()
+            else f"{manufacturer} {model}"
+        )
+    else:
+        device_model = model or manufacturer or platform.node() or "Unknown device"
+
+    android_version = _read_system_property("ro.build.version.release")
+
+    if android_version:
+        system_version = f"Android {android_version}"
+    else:
+        system_version = f"{platform.system()} {platform.release()}".strip()
+
+    system_locale = (
+        _read_system_property("persist.sys.locale")
+        or _read_system_property("ro.product.locale")
+    )
+
+    if not system_locale:
+        try:
+            system_locale = locale.getlocale()[0]
+        except (ValueError, TypeError):
+            system_locale = None
+
+    if not system_locale:
+        system_locale = (
+            os.environ.get("LC_ALL")
+            or os.environ.get("LC_MESSAGES")
+            or os.environ.get("LANG")
+        )
+
+    system_lang_code = _normalize_locale(system_locale) or "en-US"
+    lang_code = system_lang_code.split("-")[0]
+
+    return device_model, system_version, lang_code, system_lang_code
 
 
 def _arrow(msg, color=C_CYAN, bold=True):
@@ -397,13 +479,15 @@ async def main():
     if _proxy_kwargs:
         _pinfo = cfg.get("proxy") or {}
         _arrow(f"proxy: {_pinfo.get('type')} {_pinfo.get('host')}:{_pinfo.get('port')}", color=C_CYAN)
+    device_model, system_version, lang_code, system_lang_code = _get_device_info()
+
     client = TelegramClient(
         session_name, api_id, api_hash,
-        device_model="Xiaomi 25078RA3EY",
-        system_version="Android 16",
+        device_model=device_model,
+        system_version=system_version,
         app_version=TETKO_VERSION,
-        lang_code="ru",
-        system_lang_code="ru-RU",
+        lang_code=lang_code,
+        system_lang_code=system_lang_code,
         **_proxy_kwargs,
     )
 
