@@ -399,9 +399,11 @@ async def main():
         _arrow(f"proxy: {_pinfo.get('type')} {_pinfo.get('host')}:{_pinfo.get('port')}", color=C_CYAN)
     client = TelegramClient(
         session_name, api_id, api_hash,
-        device_model="TETKO",
-        system_version="TETKO",
+        device_model="Xiaomi 25078RA3EY",
+        system_version="Android 16",
         app_version=TETKO_VERSION,
+        lang_code="ru",
+        system_lang_code="ru-RU",
         **_proxy_kwargs,
     )
 
