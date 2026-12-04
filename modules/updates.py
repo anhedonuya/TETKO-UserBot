@@ -176,60 +176,67 @@ class UpdatesModule(Module):
     @command(name="update", aliases=["upd"], description="Pull TETKO from git", only_for="owner")
     async def cmd_update(self, event, args):
         branch = self._branch()
-        cmd = "git pull origin " + branch
 
-        await event.edit(
-            _shell(cmd),
-            parse_mode="html",
-        )
-
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                "git", "pull", "origin", branch,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=str(REPO_ROOT),
+        if not isinstance(branch, str) or not branch.strip() or branch.startswith("-"):
+            await event.edit(
+                _bq("Invalid update branch"),
+                parse_mode="html",
             )
+            return
+
+        commands = [
+            ("git fetch origin " + branch, ["git", "fetch", "origin", branch]),
+            ("git reset --hard FETCH_HEAD", ["git", "reset", "--hard", "FETCH_HEAD"]),
+        ]
+
+        for display_cmd, command_args in commands:
+            await event.edit(
+                _shell(display_cmd),
+                parse_mode="html",
+            )
+
             try:
-                out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=60)
-            except asyncio.TimeoutError:
-                proc.kill()
-                await proc.communicate()
+                proc = await asyncio.create_subprocess_exec(
+                    *command_args,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    cwd=str(REPO_ROOT),
+                )
+                try:
+                    out_b, err_b = await asyncio.wait_for(
+                        proc.communicate(), timeout=120
+                    )
+                except asyncio.TimeoutError:
+                    proc.kill()
+                    await proc.communicate()
+                    await event.edit(
+                        _bq("Update command timeout after 120s") + "\n"
+                        + _shell(display_cmd, running=False),
+                        parse_mode="html",
+                    )
+                    return
+
+                stdout = out_b.decode(errors="replace")
+                stderr = err_b.decode(errors="replace")
+                rc = proc.returncode
+
+            except Exception as ex:
+                log.exception("update command failed")
                 await event.edit(
-                    _bq("git pull timeout after 60s") + "\n"
-                    + _shell(cmd, running=False),
+                    _bq("Update command failed") + "\n"
+                    + _shell_out(display_cmd, str(ex)),
                     parse_mode="html",
                 )
                 return
-            stdout = out_b.decode(errors="replace")
-            stderr = err_b.decode(errors="replace")
-            rc = proc.returncode
-        except Exception as ex:
-            log.exception("update: git pull failed")
-            await event.edit(
-                _bq("git pull failed") + "\n"
-                + _shell_out(cmd, str(ex)),
-                parse_mode="html",
-            )
-            return
 
-        if rc != 0:
-            err_text = (stderr or stdout).strip()[:300]
-            await event.edit(
-                _bq("git pull exit code " + str(rc)) + "\n"
-                + _shell_out(cmd, err_text),
-                parse_mode="html",
-            )
-            return
-
-        combined = (stdout + stderr).lower()
-        if "already up to date" in combined or "already up-to-date" in combined:
-            await event.edit(
-                _bq("Already up to date") + "\n"
-                + _shell_out(cmd, "Already up to date."),
-                parse_mode="html",
-            )
-            return
+            if rc != 0:
+                err_text = (stderr or stdout).strip()[-2000:]
+                await event.edit(
+                    _bq("Update failed: exit code " + str(rc)) + "\n"
+                    + _shell_out(display_cmd, err_text or "Unknown error"),
+                    parse_mode="html",
+                )
+                return
 
         db_set("updates", "pending_reload", {
             "chat_id": event.chat_id,

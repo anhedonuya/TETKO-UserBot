@@ -117,10 +117,24 @@ class TerminalModule(Module):
             return "."
 
     async def _run_live(self, event, cmd):
-        timeout = float(self.cfg.get("timeout", 30))
-        max_out = int(self.cfg.get("max_output", 3500))
+        try:
+            timeout = float(self.cfg.get("timeout", 30))
+        except (TypeError, ValueError):
+            timeout = 30.0
+        timeout = max(1.0, min(timeout, 300.0))
+
+        try:
+            max_out = int(self.cfg.get("max_output", 3500))
+        except (TypeError, ValueError):
+            max_out = 3500
+        max_out = max(256, min(max_out, 10000))
+
         live = bool(self.cfg.get("live_update", True))
-        interval = float(self.cfg.get("live_interval", 3))
+        try:
+            interval = float(self.cfg.get("live_interval", 3))
+        except (TypeError, ValueError):
+            interval = 3.0
+        interval = max(0.5, min(interval, 10.0))
         show_exit = bool(self.cfg.get("show_exit_code", True))
         show_elapsed = bool(self.cfg.get("show_elapsed", True))
 
@@ -146,17 +160,22 @@ class TerminalModule(Module):
             return
 
         buf = bytearray()
+        max_buffer = max_out * 4
+        output_truncated = False
         last_edit = started
         timed_out = False
 
         async def _reader():
-            nonlocal buf
+            nonlocal output_truncated
             try:
                 while True:
                     chunk = await proc.stdout.read(4096)
                     if not chunk:
                         break
                     buf.extend(chunk)
+                    if len(buf) > max_buffer:
+                        del buf[:len(buf) - max_buffer]
+                        output_truncated = True
             except Exception:
                 pass
 
@@ -213,7 +232,10 @@ class TerminalModule(Module):
                 if not output:
                     output = "exit code " + str(exit_code)
                 if len(output) > max_out:
-                    output = output[:max_out]
+                    output = output[-max_out:]
+                    output_truncated = True
+                if output_truncated:
+                    output = "... output truncated ...\n" + output
                 await event.edit(
                     shell.wrap([
                         "exit     : " + str(exit_code),
@@ -227,14 +249,14 @@ class TerminalModule(Module):
             if not output:
                 output = "(no output)"
 
-            truncated = False
+            truncated = output_truncated
             if len(output) > max_out:
-                output = output[:max_out]
+                output = output[-max_out:]
                 truncated = True
 
-            body = _esc(output)
+            body = output
             if truncated:
-                body += "\n... truncated to " + str(max_out) + " chars"
+                body = "... output truncated ...\n" + body
 
             tail = []
             if show_elapsed:
