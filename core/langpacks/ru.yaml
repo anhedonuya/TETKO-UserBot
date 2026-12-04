@@ -197,6 +197,9 @@ trusted:
   description: Доверенные пользователи
   not_owner: только владелец
   usage: использование
+  trust_usage: 'Использование: .trust <reply|@user|id>'
+  untrust_usage: 'Использование: .untrust <reply|@user|id>'
+  max_reached: Достигнут лимит доверенных пользователей или групп
   trust_already: уже в списке
   trust_added: добавлен в доверенные
   trust_removed: удалён из доверенных
@@ -221,6 +224,9 @@ trusted:
   nonick_toggled_off: NoNick выключен для {name}
   nonick_list_empty: Список NoNick пуст
   nonick_list_title: 🔑 <b>NoNick пользователи:</b>
+  trusttemp_usage: 'Использование: .trusttemp <reply|@user|id> <30m|2h|7d> или ответом: .trusttemp <срок>'
+  trusttemp_invalid_duration: 'Неверный формат срока. Примеры: 30m, 2h, 7d'
+  trusttemp_too_long: 'Максимальный срок временного доступа — 365 дней'
   timed_trusted_empty: Нет временных доверенных
   timed_trusted_title: ⏳ <b>Временные доверенные:</b>
   trust_expiring: ' — осталось {time}'
@@ -285,6 +291,18 @@ trusted:
   custom_title: 🧩 <b>Кастомные модули</b> для <code>{user}</code>
   custom_footer: 💡 Тапни модуль чтобы переключить
   custom_empty: 📭 Нет кастомных модулей
+  main_title: 'ДОВЕРЕННЫЕ ПОЛЬЗОВАТЕЛИ'
+  main_owner: 'владелец'
+  main_users: 'пользователи'
+  main_nonick: 'nonick'
+  main_timed: 'временные'
+  main_empty: 'нет доверенных пользователей'
+  main_select: 'выбери пользователя для управления доступом'
+  main_add_hint: 'Используй .trust <reply/id>'
+  btn_add: '➕ Добавить'
+  btn_refresh: '🔄 Обновить'
+  percmd_shell_title: 'Команды для {user}'
+  percmd_page: 'Страница {page}/{total}'
 updates:
   description: Авто-обновление и перезапуск тетко
   cmd_update: Обновить тетко из git

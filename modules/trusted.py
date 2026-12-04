@@ -1,5 +1,6 @@
 import json
 import time
+import re
 import logging
 import traceback
 
@@ -28,7 +29,7 @@ BUILTIN_CMD_MAP = {
     "backup":   ["backup", "restore"],
     "terminal": ["t", "term", "sh"],
     "eval":     ["py", "eval"],
-    "security": ["trust", "untrust", "trustlist", "trustaccess", "trustcmd", "sgroup",
+    "security": ["trust", "untrust", "trustlist", "trustaccess", "trustcmd", "trusttemp", "sgroup",
                  "inlinesec", "inlineforall", "watcher", "watchers", "timedtrusted",
                  "nonickuser", "nonickusers", "ownerprefix"],
     "system":   ["update", "restart", "stop"],
@@ -89,13 +90,24 @@ class Trusted(Module):
         raw = db_get(T, key, None)
         if raw is None:
             return []
-        if isinstance(raw, list):
-            return raw
         try:
-            v = json.loads(raw) if isinstance(raw, str) else raw
-            return v if isinstance(v, list) else []
+            values = json.loads(raw) if isinstance(raw, str) else raw
         except Exception:
             return []
+        if not isinstance(values, list):
+            return []
+
+        result = []
+        seen = set()
+        for value in values:
+            try:
+                uid = int(value)
+            except (TypeError, ValueError):
+                continue
+            if uid not in seen:
+                seen.add(uid)
+                result.append(uid)
+        return result
 
     async def _set_list(self, key, value):
         db_set(T, key, json.dumps(value))
@@ -161,13 +173,46 @@ class Trusted(Module):
         await self._set_dict("cmd_access_%d" % uid, v)
 
     async def _display(self, uid):
+        uid = int(uid)
+
         try:
             u = await self.client.get_entity(uid)
             if getattr(u, "username", None):
                 return "@" + u.username
-            return getattr(u, "first_name", None) or str(uid)
+
+            first = getattr(u, "first_name", None)
+            last = getattr(u, "last_name", None)
+            if first:
+                return (first + (" " + last if last else "")).strip()
         except Exception:
-            return str(uid)
+            pass
+
+        # Если entity-кэш не знает пользователя, ищем его в диалогах.
+        try:
+            cache = getattr(self, "_trusted_display_cache", None)
+            if cache is None:
+                cache = {}
+                self._trusted_display_cache = cache
+
+                async for dialog in self.client.iter_dialogs():
+                    entity = getattr(dialog, "entity", None)
+                    entity_id = getattr(entity, "id", None)
+                    if entity_id is not None:
+                        cache[int(entity_id)] = entity
+
+            u = cache.get(uid)
+            if u is not None:
+                if getattr(u, "username", None):
+                    return "@" + u.username
+
+                first = getattr(u, "first_name", None)
+                last = getattr(u, "last_name", None)
+                if first:
+                    return (first + (" " + last if last else "")).strip()
+        except Exception:
+            pass
+
+        return str(uid)
 
     async def _resolve_target(self, event, args):
         if event.is_reply:
@@ -221,26 +266,41 @@ class Trusted(Module):
     async def _sgroup_access_for(self, uid):
         groups = await self._get_sgroups()
         out = {}
-        for name, g in groups.items():
-            if uid in g.get("users", []):
-                out[name] = g.get("access", {})
+        uid = int(uid)
+
+        for name, group in groups.items():
+            members = group.get("users", [])
+            normalized = set()
+            for member in members:
+                try:
+                    normalized.add(int(member))
+                except (TypeError, ValueError):
+                    continue
+
+            if uid in normalized:
+                access = group.get("access", {})
+                out[name] = access if isinstance(access, dict) else {}
         return out
 
     async def _user_has_access(self, uid, category, cmd=None):
         if self._is_owner(uid):
             return True
-        access = await self._get_access(uid)
+
+        # Явное разрешение или запрещение команды важнее категорий и групп.
         if cmd:
-            ca = await self._get_cmd_access(uid)
-            if cmd in ca and ca[cmd]:
-                return True
+            command_access = await self._get_cmd_access(uid)
+            if cmd in command_access:
+                return bool(command_access[cmd])
+
+        access = await self._get_access(uid)
         if access.get(category, False):
             return True
+
         groups = await self._sgroup_access_for(uid)
-        for gacc in groups.values():
-            if gacc.get(category, False):
-                return True
-        return False
+        return any(
+            group_access.get(category, False)
+            for group_access in groups.values()
+        )
 
     async def _notify(self, text):
         try:
@@ -282,15 +342,127 @@ class Trusted(Module):
         "watcher_enabled": {"type": "bool", "description": "Перехватывать команды от trust"},
     }
 
+    async def _trusted_main(self, event, is_cb=False):
+        users = await self._get_users()
+        nn = await self._get_nonick()
+        timed = await self._get_timed()
+        owner = self.kernel.context.admin_id if self.kernel.context else None
+
+        # Владелец не является обычным Trusted-пользователем.
+        users = [uid for uid in users if not self._is_owner(uid)]
+        nn = [uid for uid in nn if not self._is_owner(uid)]
+        timed = {
+            uid: exp for uid, exp in timed.items()
+            if not self._is_owner(uid)
+        }
+
+        lines = [
+            self._t("main_title"),
+            "",
+            self._t("main_owner") + " : " + str(owner or "-"),
+            self._t("main_users") + " : " + str(len(users)),
+            self._t("main_nonick") + " : " + str(len(nn)),
+            self._t("main_timed") + " : " + str(len(timed)),
+            "",
+        ]
+
+        if not users:
+            lines.append(self._t("main_empty"))
+        else:
+            lines.append(self._t("main_select"))
+
+        text = shell.wrap(lines, cmd="trusted", trailing=True)
+        rows = []
+        chunk = []
+
+        for uid in users[:18]:
+            name = await self._display(uid)
+            label = ("🔑 " if uid in nn else "") + str(name)
+            label = label[:28]
+
+            async def on_user(cb, target=uid):
+                await self._show_user(cb, target)
+
+            chunk.append(
+                self.kernel.inline.make_button(
+                    label, on_user, ttl=900
+                )
+            )
+
+            if len(chunk) == 2:
+                rows.append(chunk)
+                chunk = []
+
+        if chunk:
+            rows.append(chunk)
+
+        async def on_add(cb):
+            try:
+                await cb.answer("Use .trust <reply/id>", alert=True)
+            except Exception:
+                pass
+
+        async def on_refresh(cb):
+            await self._trusted_main(cb, is_cb=True)
+
+        async def on_close(cb):
+            await self._close_menu(cb)
+
+        rows.append([
+            self.kernel.inline.make_button(
+                "➕ Add", on_add, ttl=900, style="success"
+            ),
+            self.kernel.inline.make_button(
+                "🔄 Refresh", on_refresh, ttl=900
+            ),
+        ])
+        rows.append([
+            self.kernel.inline.make_button(
+                "✕ Close", on_close, ttl=900, style="danger"
+            ),
+        ])
+
+        if is_cb:
+            await self.kernel.inline.edit(event, text, rows)
+            return
+
+        bot = getattr(self.kernel, "bot_client", None)
+        if bot is not None:
+            try:
+                await bot.send_inline_menu(
+                    chat_id=event.chat_id,
+                    key="trusted_main_" + str(int(time.time())),
+                    text=text,
+                    buttons=rows,
+                                    topic_id=(getattr(getattr(event, 'reply_to', None), 'reply_to_top_id', None) or getattr(getattr(event, 'reply_to', None), 'reply_to_msg_id', None) or getattr(getattr(getattr(event, 'message', None), 'reply_to', None), 'reply_to_top_id', None) or getattr(getattr(getattr(event, 'message', None), 'reply_to', None), 'reply_to_msg_id', None) or getattr(getattr(event, 'message', None), 'reply_to_top_id', None) or getattr(getattr(event, 'message', None), 'reply_to_msg_id', None) or getattr(event, 'reply_to_top_id', None) or getattr(event, 'reply_to_msg_id', None)),
+                )
+                try:
+                    await event.delete()
+                except Exception:
+                    pass
+                return
+            except Exception as e:
+                log.warning("trusted menu: %s", e)
+
+        await event.edit(text, parse_mode="html")
+
+    @command(
+        name="trusted",
+        description="Меню доверенных пользователей",
+        only_for="owner",
+    )
+    async def cmd_trusted(self, event, args):
+        await self._trusted_main(event)
+
     @command(name="trust", aliases=["addtrust", "addowner"], description="Добавить в доверенные", only_for="owner")
     async def cmd_trust(self, event, args):
         uid = await self._resolve_target(event, args)
         if uid is None:
-            await event.edit(self._t("usage_trust"), parse_mode="html")
+            await event.edit(self._t("trust_usage"), parse_mode="html")
             return
         users = await self._get_users()
         if uid in users:
-            await event.edit(self._t("already_trusted"), parse_mode="html")
+            await event.edit(self._t("trust_already"), parse_mode="html")
             return
         max_t = int(self.cfg.get("max_trusted", 0))
         if max_t and len(users) >= max_t:
@@ -337,12 +509,14 @@ class Trusted(Module):
     async def cmd_untrust(self, event, args):
         uid = await self._resolve_target(event, args)
         if uid is None:
-            await event.edit(self._t("usage_untrust"), parse_mode="html")
+            await event.edit(self._t("untrust_usage"), parse_mode="html")
             return
+
         users = await self._get_users()
         if uid not in users:
-            await event.edit(self._t("not_trusted"), parse_mode="html")
+            await event.edit(self._t("trust_not_in_list"), parse_mode="html")
             return
+
         users.remove(uid)
         await self._set_users(users)
 
@@ -355,10 +529,7 @@ class Trusted(Module):
         timed.pop(str(uid), None)
         await self._set_timed(timed)
 
-        try:
-            await self._im().deny_user(uid)
-        except Exception:
-            pass
+        await self._clear_user_access(uid)
 
         if self.cfg.get("notify_on_remove", True):
             try:
@@ -372,10 +543,10 @@ class Trusted(Module):
     async def cmd_trustlist(self, event, args):
         users = await self._get_users()
         if not users:
-            await event.edit(self._t("list_empty"), parse_mode="html")
+            await event.edit(self._t("trustlist_empty"), parse_mode="html")
             return
         nn = await self._get_nonick()
-        lines = [self._t("list_title"), ""]
+        lines = [self._t("trustlist_title"), ""]
         for u in users:
             name = await self._display(u)
             nn_mark = " 🔑" if u in nn else ""
@@ -386,42 +557,135 @@ class Trusted(Module):
     async def cmd_nonickuser(self, event, args):
         uid = await self._resolve_target(event, args)
         if uid is None:
-            await event.edit(self._t("usage_nonick"), parse_mode="html")
+            await event.edit(self._t("nonick_usage"), parse_mode="html")
             return
         users = await self._get_users()
         if uid not in users:
-            await event.edit(self._t("not_trusted"), parse_mode="html")
+            await event.edit(self._t("trust_not_in_list"), parse_mode="html")
             return
         nn = await self._get_nonick()
         name = await self._display(uid)
         if uid in nn:
             nn.remove(uid)
             await self._set_nonick(nn)
-            await event.edit(self._t("nonick_off", name=self._esc(name)), parse_mode="html")
+            await event.edit(self._t("nonick_toggled_off", name=self._esc(name)), parse_mode="html")
         else:
             nn.append(uid)
             await self._set_nonick(nn)
-            await event.edit(self._t("nonick_on", name=self._esc(name)), parse_mode="html")
+            await event.edit(self._t("nonick_toggled_on", name=self._esc(name)), parse_mode="html")
 
     @command(name="nonickusers", description="Список NoNick")
     async def cmd_nonickusers(self, event, args):
         nn = await self._get_nonick()
         if not nn:
-            await event.edit(self._t("nonick_empty"), parse_mode="html")
+            await event.edit(self._t("nonick_list_empty"), parse_mode="html")
             return
-        lines = [self._t("nonick_title"), ""]
+        lines = [self._t("nonick_list_title"), ""]
         for u in nn:
             lines.append("• %s <code>(%d)</code>" % (self._esc(await self._display(u)), u))
         await event.edit("\n".join(lines), parse_mode="html")
+
+    @command(name="trusttemp", description="Временный доступ", only_for="owner")
+    async def cmd_trusttemp(self, event, args):
+        if event.is_reply:
+            if len(args) != 1:
+                await event.edit(self._t("trusttemp_usage"), parse_mode="html")
+                return
+            duration_arg = args[0]
+        else:
+            if len(args) != 2:
+                await event.edit(self._t("trusttemp_usage"), parse_mode="html")
+                return
+            duration_arg = args[1]
+
+        match = re.fullmatch(r"([1-9][0-9]*)([smhdw])", duration_arg.lower())
+        if not match:
+            await event.edit(self._t("trusttemp_invalid_duration"), parse_mode="html")
+            return
+
+        amount = int(match.group(1))
+        multiplier = {
+            "s": 1,
+            "m": 60,
+            "h": 3600,
+            "d": 86400,
+            "w": 604800,
+        }[match.group(2)]
+        seconds = amount * multiplier
+
+        if seconds > 365 * 86400:
+            await event.edit(self._t("trusttemp_too_long"), parse_mode="html")
+            return
+
+        uid = await self._resolve_target(event, args)
+        if uid is None or self._is_owner(uid):
+            await event.edit(self._t("trusttemp_usage"), parse_mode="html")
+            return
+
+        users = await self._get_users()
+        if uid in users:
+            await event.edit(self._t("trust_already"), parse_mode="html")
+            return
+
+        max_t = int(self.cfg.get("max_trusted", 0))
+        if max_t and len(users) >= max_t:
+            await event.edit(self._t("max_reached"), parse_mode="html")
+            return
+
+        users.append(uid)
+        await self._set_users(users)
+
+        preset_key = self.cfg.get("default_preset", "user")
+        preset = PRESETS.get(preset_key, PRESETS["user"])
+        access = {k: False for k in ACCESS_CATEGORIES}
+        access.update(preset["access"])
+
+        if self.cfg.get("auto_allow_inline_on_trust", True):
+            access["inline"] = True
+        if self.cfg.get("auto_allow_callback_on_trust", True):
+            access["callback"] = True
+        if self.cfg.get("auto_allow_aliases_on_trust", True):
+            access["aliases"] = True
+
+        await self._set_access(uid, access)
+
+        if access.get("inline"):
+            try:
+                await self._im().allow_user(uid)
+            except Exception:
+                pass
+
+        expires = time.time() + seconds
+        timed = await self._get_timed()
+        timed[str(uid)] = expires
+        await self._set_timed(timed)
+
+        try:
+            await self._notify(
+                "⏳ %s → temporary trusted (%s)" %
+                (await self._display(uid), duration_arg)
+            )
+        except Exception:
+            pass
+
+        await event.edit(
+            shell.wrap([
+                "temporary trust added",
+                "  user   : " + str(uid),
+                "  preset : " + preset_key,
+                "  срок   : " + duration_arg,
+            ], cmd="trusttemp", trailing=True),
+            parse_mode="html",
+        )
 
     @command(name="timedtrusted", description="Временные доверенные")
     async def cmd_timedtrusted(self, event, args):
         timed = await self._get_timed()
         if not timed:
-            await event.edit(self._t("timed_empty"), parse_mode="html")
+            await event.edit(self._t("timed_trusted_empty"), parse_mode="html")
             return
         now = time.time()
-        lines = [self._t("timed_title"), ""]
+        lines = [self._t("timed_trusted_title"), ""]
         for uid_str, exp in timed.items():
             left = int(float(exp) - now)
             if left <= 0:
@@ -430,6 +694,33 @@ class Trusted(Module):
             mins = left // 60
             lines.append("• %s — %d мин" % (self._esc(name), mins))
         await event.edit("\n".join(lines), parse_mode="html")
+
+    async def _clear_user_access(self, uid):
+        await self._set_access(uid, {})
+        await self._set_cmd_access(uid, {})
+        await self._set_custom_access(uid, {})
+
+        groups = await self._get_sgroups()
+        changed = False
+        for group in groups.values():
+            members = group.get("users", [])
+            normalized = []
+            for member in members:
+                try:
+                    member_id = int(member)
+                except (TypeError, ValueError):
+                    normalized.append(member)
+                    continue
+                if member_id != int(uid):
+                    normalized.append(member)
+                else:
+                    changed = True
+            group["users"] = normalized
+
+        if changed:
+            await self._set_sgroups(groups)
+
+        await self._im().deny_user(int(uid))
 
     async def _get_custom_access(self, uid):
         raw = db_get(T, "custom_access_%d" % uid, None)
@@ -498,42 +789,47 @@ class Trusted(Module):
         return bool(ca.get(mod_name, False))
 
     def _access_text(self, name, access, group_access=None):
-        total = len(ACCESS_CATEGORIES)
         allowed = 0
         via_group = 0
         denied = 0
+        lines = [
+            "ACCESS CONTROL",
+            "",
+            "user : " + str(name),
+            "",
+        ]
 
-        body = []
         for cat, info in ACCESS_CATEGORIES.items():
             own = access.get(cat, False)
-            grp = False
-            if group_access:
-                for gacc in group_access.values():
-                    if gacc.get(cat, False):
-                        grp = True
-                        break
+            inherited = any(
+                gacc.get(cat, False)
+                for gacc in (group_access or {}).values()
+            )
 
             if own:
-                icon = "🟢"
+                mark = "[ALLOW]"
                 allowed += 1
-            elif grp:
-                icon = "🔵"
+            elif inherited:
+                mark = "[GROUP]"
                 via_group += 1
             else:
-                icon = "🔴"
+                mark = "[DENY]"
                 denied += 1
 
-            body.append("%s <b>%s</b> — <i>%s</i>" % (icon, self._esc(info["label"]), self._esc(info["desc"])))
+            lines.append(
+                "%s %-10s %s" % (mark, cat, info["label"])
+            )
 
-        title = self._t("access_title", user=self._esc(name))
-        stats = "🟢 %d  🔵 %d  🔴 %d" % (allowed, via_group, denied)
+        lines.extend([
+            "",
+            "allowed : " + str(allowed),
+            "group   : " + str(via_group),
+            "denied  : " + str(denied),
+            "",
+            "select category below to toggle access",
+        ])
 
-        return (
-            title + "\n"
-            + "<blockquote>" + stats + "</blockquote>\n"
-            + "<blockquote expandable>" + "\n".join(body) + "</blockquote>\n"
-            + self._t("access_footer")
-        )
+        return shell.wrap(lines, cmd="trustaccess", trailing=True)
 
     def _access_buttons(self, uid, access, group_access=None):
         rows = []
@@ -581,24 +877,36 @@ class Trusted(Module):
         async def on_allow_all(cb, u=uid):
             if not self._is_owner(cb.sender_id):
                 try:
-                    await cb.answer("🚫 only owner", alert=True)
+                    await cb.answer(self._t("not_owner"), alert=True)
                 except Exception:
                     pass
                 return
+
             full = {k: True for k in ACCESS_CATEGORIES}
+            all_commands = {
+                cmd: True for cmd in self._all_commands()
+                if self._category_of(cmd) is None
+            }
             await self._set_access(u, full)
+            await self._set_cmd_access(u, all_commands)
             await self._im().allow_user(u)
             await self._render_access(cb, u)
 
         async def on_deny_all(cb, u=uid):
             if not self._is_owner(cb.sender_id):
                 try:
-                    await cb.answer("🚫 only owner", alert=True)
+                    await cb.answer(self._t("not_owner"), alert=True)
                 except Exception:
                     pass
                 return
+
             none = {k: False for k in ACCESS_CATEGORIES}
+            all_commands = {
+                cmd: False for cmd in self._all_commands()
+                if self._category_of(cmd) is None
+            }
             await self._set_access(u, none)
+            await self._set_cmd_access(u, all_commands)
             await self._im().deny_user(u)
             await self._render_access(cb, u)
 
@@ -606,7 +914,7 @@ class Trusted(Module):
             await self._show_percmd(cb, u)
 
         async def on_back(cb, u=uid):
-            await self._show_user(cb, u)
+            await self._trusted_main(cb, is_cb=True)
 
         async def on_close(cb):
             await self._close_menu(cb)
@@ -640,7 +948,7 @@ class Trusted(Module):
         users = await self._get_users()
         if uid not in users:
             try:
-                await cb.answer(self._t("not_trusted"), alert=True)
+                await cb.answer(self._t("trust_not_in_list"), alert=True)
             except Exception:
                 pass
             return
@@ -652,61 +960,99 @@ class Trusted(Module):
         total_pages = max(1, (len(all_cmds) + per_page - 1) // per_page)
         page = max(0, min(page, total_pages - 1))
         slice_ = all_cmds[page * per_page:(page + 1) * per_page]
-        ca = await self._get_cmd_access(uid)
-        access = await self._get_access(uid)
         name = await self._display(uid)
 
-        lines = [self._t("percmd_title", user=name), ""]
-        for c in slice_:
-            allowed = ca.get(c, None)
-            if allowed is None:
-                cat = self._category_of(c)
-                allowed = access.get(cat, False) if cat else False
-            icon = "✅" if allowed else "🚫"
-            lines.append("%s <code>%s</code>" % (icon, self._esc(c)))
-        lines.append("")
-        lines.append("<i>%d/%d</i>" % (page + 1, total_pages))
-        text = "\n".join(lines)
+        states = {}
+        for cmd_name in slice_:
+            category = self._category_of(cmd_name)
+            states[cmd_name] = await self._user_has_access(
+                uid, category, cmd=cmd_name
+            )
+
+        lines = [
+            self._t("percmd_shell_title", user=name),
+            "",
+        ]
+        for cmd_name in slice_:
+            status = "ALLOW" if states[cmd_name] else "DENY"
+            lines.append("%-6s %s" % (status, cmd_name))
+
+        lines.extend([
+            "",
+            self._t("percmd_page", page=page + 1, total=total_pages),
+        ])
+        text = shell.wrap(
+            lines, cmd="trustaccess commands", trailing=True
+        )
 
         rows = []
-        for c in slice_:
-            allowed = ca.get(c, None)
-            if allowed is None:
-                cat = self._category_of(c)
-                allowed = access.get(cat, False) if cat else False
-            async def on_toggle(cb2, u=uid, cc=c, a=allowed, p=page):
+        chunk = []
+
+        for cmd_name in slice_:
+            allowed = states[cmd_name]
+
+            async def on_toggle(
+                cb2, u=uid, cc=cmd_name, a=allowed, pg=page
+            ):
                 if not self._is_owner(cb2.sender_id):
                     try:
-                        await cb2.answer("🚫 only owner", alert=True)
+                        await cb2.answer(
+                            self._t("not_owner"), alert=True
+                        )
                     except Exception:
                         pass
                     return
-                d = await self._get_cmd_access(u)
-                d[cc] = not a
-                await self._set_cmd_access(u, d)
-                await self._show_percmd(cb2, u, p)
+
+                data = await self._get_cmd_access(u)
+                data[cc] = not a
+                await self._set_cmd_access(u, data)
+                await self._show_percmd(cb2, u, pg)
+
             icon = "✅" if allowed else "🚫"
-            rows.append([self.kernel.inline.make_button(
-                "%s %s" % (icon, c), on_toggle, ttl=900,
-                style=("primary" if allowed else None))])
+            label = "%s %s" % (icon, cmd_name[:24])
+            chunk.append(self.kernel.inline.make_button(
+                label,
+                on_toggle,
+                ttl=900,
+                style=("primary" if allowed else None),
+            ))
+
+            if len(chunk) == 2:
+                rows.append(chunk)
+                chunk = []
+
+        if chunk:
+            rows.append(chunk)
 
         nav = []
         if page > 0:
-            async def on_prev(cb2, u=uid, p=page - 1):
-                await self._show_percmd(cb2, u, p)
-            nav.append(self.kernel.inline.make_button("<", on_prev, ttl=900))
+            async def on_prev(cb2, u=uid, pg=page - 1):
+                await self._show_percmd(cb2, u, pg)
+
+            nav.append(
+                self.kernel.inline.make_button("<", on_prev, ttl=900)
+            )
+
         if page < total_pages - 1:
-            async def on_next(cb2, u=uid, p=page + 1):
-                await self._show_percmd(cb2, u, p)
-            nav.append(self.kernel.inline.make_button(">", on_next, ttl=900))
+            async def on_next(cb2, u=uid, pg=page + 1):
+                await self._show_percmd(cb2, u, pg)
+
+            nav.append(
+                self.kernel.inline.make_button(">", on_next, ttl=900)
+            )
+
         if nav:
             rows.append(nav)
 
         async def on_back(cb2, u=uid):
             await self._show_user(cb2, u)
+
         rows.append([
-            self.kernel.inline.make_button(self._t("btn_back"), on_back, ttl=900),
+            self.kernel.inline.make_button(
+                self._t("btn_back"), on_back, ttl=900
+            ),
         ])
+
         await self.kernel.inline.edit(cb, text, rows)
 
     async def _show_custom_menu(self, cb, uid, page=0):
@@ -824,11 +1170,11 @@ class Trusted(Module):
     async def cmd_trustaccess(self, event, args):
         uid = await self._resolve_target(event, args)
         if uid is None:
-            await event.edit(self._t("usage_trustaccess"), parse_mode="html")
+            await event.edit(self._t("trustaccess_usage"), parse_mode="html")
             return
         users = await self._get_users()
         if uid not in users:
-            await event.edit(self._t("not_trusted"), parse_mode="html")
+            await event.edit(self._t("trust_not_in_list"), parse_mode="html")
             return
         bot = getattr(self.kernel, "bot_client", None)
         access = await self._get_access(uid)
@@ -848,7 +1194,103 @@ class Trusted(Module):
             key="trustaccess_%d_%d" % (uid, int(time.time())),
             text=text,
             buttons=buttons,
+                    topic_id=(getattr(getattr(event, 'reply_to', None), 'reply_to_top_id', None) or getattr(getattr(event, 'reply_to', None), 'reply_to_msg_id', None) or getattr(getattr(getattr(event, 'message', None), 'reply_to', None), 'reply_to_top_id', None) or getattr(getattr(getattr(event, 'message', None), 'reply_to', None), 'reply_to_msg_id', None) or getattr(getattr(event, 'message', None), 'reply_to_top_id', None) or getattr(getattr(event, 'message', None), 'reply_to_msg_id', None) or getattr(event, 'reply_to_top_id', None) or getattr(event, 'reply_to_msg_id', None)),
         )
+
+
+    @command(name="trustcmd", description="Доступ к отдельным командам", only_for="owner")
+    async def cmd_trustcmd(self, event, args):
+        offset = 0 if getattr(event, "is_reply", False) else 1
+
+        uid = await self._resolve_target(event, args)
+        if uid is None:
+            await event.edit(self._t("trustcmd_usage"), parse_mode="html")
+            return
+
+        users = await self._get_users()
+        if uid not in users:
+            await event.edit(self._t("trust_not_in_list"), parse_mode="html")
+            return
+
+        data = await self._get_cmd_access(uid)
+
+        if len(args) > offset and args[offset].lower() == "list":
+            name = await self._display(uid)
+            lines = [self._t("trustcmd_list_title", user=self._esc(name)), ""]
+            if not data:
+                lines.append(self._t("trustcmd_list_empty"))
+            else:
+                for command_name, allowed in sorted(data.items()):
+                    icon = "✅" if allowed else "🚫"
+                    lines.append("%s <code>%s</code>" % (
+                        icon, self._esc(command_name)))
+            await event.edit(chr(10).join(lines), parse_mode="html")
+            return
+
+        op_index = offset
+        cmd_index = offset + 1
+
+        if len(args) <= cmd_index or args[op_index] not in ("+", "-"):
+            await event.edit(self._t("trustcmd_usage"), parse_mode="html")
+            return
+
+        requested = args[cmd_index].lower().lstrip(".")
+        cmd = self.kernel.registry.find_command(requested)
+        if cmd is None:
+            await event.edit(
+                self._t("trustcmd_not_found", cmd=self._esc(requested)),
+                parse_mode="html")
+            return
+
+        command_name = cmd.name.lower()
+        data[command_name] = args[op_index] == "+"
+        await self._set_cmd_access(uid, data)
+
+        name = await self._display(uid)
+        key = "trustcmd_added" if data[command_name] else "trustcmd_removed"
+        await event.edit(
+            self._t(key, cmd=self._esc(command_name), user=self._esc(name)),
+            parse_mode="html")
+
+    @command(name="inlinesec", description="Доступ к inline-командам", only_for="owner")
+    async def cmd_inlinesec(self, event, args):
+        offset = 0 if getattr(event, "is_reply", False) else 1
+
+        uid = await self._resolve_target(event, args)
+        if uid is None:
+            await event.edit(self._t("inlinesec_usage"), parse_mode="html")
+            return
+
+        users = await self._get_users()
+        if uid not in users:
+            await event.edit(self._t("trust_not_in_list"), parse_mode="html")
+            return
+
+        if len(args) <= offset:
+            await event.edit(self._t("inlinesec_usage"), parse_mode="html")
+            return
+
+        command_name = args[offset].lower().lstrip(".")
+        handlers = getattr(self.kernel, "inline_handlers", {}) or {}
+        if command_name not in handlers:
+            await event.edit(
+                self._t("inlinesec_not_found", cmd=self._esc(command_name)),
+                parse_mode="html")
+            return
+
+        im = self._im()
+        allowed = await im.is_allowed(uid, command=command_name)
+        if allowed:
+            await im.deny_user(uid, command=command_name)
+            key = "inlinesec_denied"
+        else:
+            await im.allow_user(uid, command=command_name)
+            key = "inlinesec_allowed"
+
+        name = await self._display(uid)
+        await event.edit(
+            self._t(key, cmd=self._esc(command_name), user=self._esc(name)),
+            parse_mode="html")
 
     @command(name="sgroup", description="Группы доступа", only_for="owner")
     async def cmd_sgroup(self, event, args):
@@ -876,7 +1318,7 @@ class Trusted(Module):
                 return
             name = args[1]
             if name in groups:
-                await event.edit(self._t("sgroup_exists", name=self._esc(name)), parse_mode="html")
+                await event.edit(self._t("sgroup_already_exists", name=self._esc(name)), parse_mode="html")
                 return
             max_s = int(self.cfg.get("max_sgroups", 0))
             if max_s and len(groups) >= max_s:
@@ -945,7 +1387,7 @@ class Trusted(Module):
                 return
             name = args[1]
             g = groups[name]
-            lines = [self._t("sgroup_info_title", name=self._esc(name)), ""]
+            lines = [self._t("sgroup_menu_title", name=self._esc(name)), ""]
             if g.get("users"):
                 lines.append("<b>Users:</b>")
                 for u in g["users"]:
@@ -991,7 +1433,7 @@ class Trusted(Module):
     @command(name="watcher", description="Вкл/выкл watcher", only_for="owner")
     async def cmd_watcher(self, event, args):
         if len(args) < 2:
-            await event.edit(self._t("usage_watcher"), parse_mode="html")
+            await event.edit(self._t("watcher_usage"), parse_mode="html")
             return
         await event.edit(
             "ℹ️ Watcher'ы управляются через ядро, отдельного toggle пока нет.\n"
@@ -999,6 +1441,7 @@ class Trusted(Module):
             parse_mode="html",
         )
 
+    @watcher()
     @watcher()
     async def trusted_watcher(self, event):
         if not self.cfg.get("watcher_enabled", True):
@@ -1009,18 +1452,19 @@ class Trusted(Module):
             return
 
         sender_id = getattr(event, "sender_id", None)
-        if sender_id is None:
-            return
-        if self._is_owner(sender_id):
+        if sender_id is None or self._is_owner(sender_id):
             return
 
         users = await self._get_users()
+        try:
+            sender_id = int(sender_id)
+        except (TypeError, ValueError):
+            return
         if sender_id not in users:
             return
 
         text = getattr(msg, "raw_text", "") or ""
         prefix = getattr(self.kernel, "prefix", ".")
-
         if not text.startswith(prefix):
             return
 
@@ -1029,44 +1473,64 @@ class Trusted(Module):
             return
 
         parts = body.split()
-        cmd_name = parts[0].lower()
+        requested_name = parts[0].lower()
         rest = parts[1:]
 
+        registry = self.kernel.registry
         access = await self._get_access(sender_id)
-        if access.get("aliases", True):
-            try:
-                if cmd_name in self.kernel.registry._aliases:
-                    cmd_name = self.kernel.registry._aliases[cmd_name]
-            except Exception:
-                pass
 
-        cmd = self.kernel.registry.find_command(cmd_name)
+        # Не разрешаем registry.find_command() молча раскрыть отключённый алиас.
+        aliases = getattr(registry, "_aliases", {})
+        if requested_name in aliases:
+            if not access.get("aliases", True):
+                event._tetko_handled = True
+                try:
+                    await event.reply(self._t("no_access_cmd"))
+                except Exception:
+                    pass
+                return
+            cmd_name = aliases[requested_name]
+        else:
+            cmd_name = requested_name
+
+        cmd = registry.find_command(cmd_name)
         if cmd is None:
             return
 
+        # Диспетчер штатно запрещает такие команды всем, кроме владельца.
+        # Нельзя обходить это ограничение повторным запуском от owner_id.
+        if getattr(cmd, "only_for", None) == "owner":
+            event._tetko_handled = True
+            try:
+                await event.reply(self._t("no_access_cmd"))
+            except Exception:
+                pass
+            return
+
+        cmd_name = getattr(cmd, "name", cmd_name).lower()
         cmd_module = getattr(cmd, "module", None)
-        cmd_mod_name = getattr(cmd_module, "name", None) if cmd_module else None
+        module_name = getattr(cmd_module, "name", None) if cmd_module else None
 
-        if cmd_mod_name and self._is_custom_module(cmd_mod_name):
-            if not await self._user_has_custom_access(sender_id, cmd_mod_name):
-                try:
-                    await event.reply(self._t("no_access_cmd"))
-                except Exception:
-                    pass
-                event._tetko_handled = True
-                return
+        if module_name and self._is_custom_module(module_name):
+            allowed = await self._user_has_custom_access(
+                sender_id, module_name
+            )
         else:
-            cat = self._category_of(cmd_name)
-            if cat is None:
-                return
+            category = self._category_of(cmd_name)
+            allowed = bool(
+                category
+                and await self._user_has_access(
+                    sender_id, category, cmd=cmd_name
+                )
+            )
 
-            if not await self._user_has_access(sender_id, cat, cmd=cmd_name):
-                try:
-                    await event.reply(self._t("no_access_cmd"))
-                except Exception:
-                    pass
-                event._tetko_handled = True
-                return
+        if not allowed:
+            event._tetko_handled = True
+            try:
+                await event.reply(self._t("no_access_cmd"))
+            except Exception:
+                pass
+            return
 
         event._tetko_handled = True
 
@@ -1093,67 +1557,67 @@ class Trusted(Module):
                 self.is_reply = False
                 self.id = getattr(sent_msg, "id", None)
 
-            async def edit(self, text, **kw):
-                return await self._sent_msg.edit(text, **kw)
+            def __getattr__(self, name):
+                return getattr(self._sent_msg, name)
 
-            async def reply(self, text, **kw):
-                return await self._sent_msg.reply(text, **kw)
+            async def edit(self, text, **kwargs):
+                return await self._sent_msg.edit(text, **kwargs)
 
-            async def respond(self, text, **kw):
-                return await self._sent_msg.respond(text, **kw)
+            async def reply(self, text, **kwargs):
+                return await self._sent_msg.reply(text, **kwargs)
 
-            async def delete(self, **kw):
-                return await self._sent_msg.delete(**kw)
+            async def respond(self, text, **kwargs):
+                return await self._sent_msg.respond(text, **kwargs)
+
+            async def delete(self, **kwargs):
+                return await self._sent_msg.delete(**kwargs)
 
             async def get_reply_message(self):
                 return None
 
-            def get_input_chat(self):
-                try:
-                    return self._sent_msg.get_input_chat()
-                except Exception:
-                    return None
-
-            async def answer(self, text="", **kw):
+            async def answer(self, text="", **kwargs):
                 return None
 
-        fake = _FakeEvent(self.client, sent, self.kernel.context.admin_id, new_text)
+        admin_id = self.kernel.context.admin_id
+        fake = _FakeEvent(self.client, sent, admin_id, new_text)
+
         try:
-            try:
-                await cmd.func(fake, rest)
-            except TypeError:
-                await cmd.func(fake)
+            await cmd.call(self.client, fake, rest)
         except Exception as e:
-            full = "".join(traceback.format_exception(type(e), e, e.__traceback__))
-            log.error("trusted cmd %s failed: %s\n%s", cmd_name, e, full)
+            full = "".join(
+                traceback.format_exception(type(e), e, e.__traceback__)
+            )
+            log.error(
+                "trusted cmd %s failed: %s\n%s",
+                cmd_name, e, full
+            )
 
     @loop(interval=60)
     async def check_expired(self):
         try:
             timed = await self._get_timed()
-        except Exception:
-            return
-        if not timed:
-            return
-        now = time.time()
-        try:
             users = await self._get_users()
         except Exception:
             return
+
+        if not timed:
+            return
+
+        now = time.time()
         changed = False
+
         for uid_str, exp in list(timed.items()):
             try:
                 if now < float(exp):
                     continue
-            except Exception:
-                continue
-            try:
                 uid = int(uid_str)
-            except Exception:
+            except (TypeError, ValueError):
                 continue
+
             if uid in users:
                 users.remove(uid)
                 changed = True
+
             try:
                 nn = await self._get_nonick()
                 if uid in nn:
@@ -1161,23 +1625,24 @@ class Trusted(Module):
                     await self._set_nonick(nn)
             except Exception:
                 pass
+
             try:
-                await self._im().deny_user(uid)
+                await self._clear_user_access(uid)
             except Exception:
-                pass
+                log.exception("Failed to clear expired trust access for %s", uid)
+
             del timed[uid_str]
             changed = True
+
             if self.cfg.get("notify_on_expire", True):
                 try:
                     await self._notify("⏰ trust истёк: %s" % (await self._display(uid)))
                 except Exception:
                     pass
+
         if changed:
-            try:
-                await self._set_users(users)
-                await self._set_timed(timed)
-            except Exception:
-                pass
+            await self._set_users(users)
+            await self._set_timed(timed)
 
     @loop(interval=30)
     async def refresh_inline_perms(self):
@@ -1185,11 +1650,14 @@ class Trusted(Module):
             users = await self._get_users()
         except Exception:
             return
+
         im = self._im()
         for uid in users:
             try:
-                access = await self._get_access(uid)
-                if access.get("inline", False):
+                allowed = await self._user_has_access(uid, "inline")
+                if allowed:
                     await im.allow_user(uid)
+                else:
+                    await im.deny_user(uid)
             except Exception:
-                pass
+                log.exception("Failed to refresh inline permissions for %s", uid)

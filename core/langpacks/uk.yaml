@@ -197,6 +197,9 @@ trusted:
   description: Довірені користувачі
   not_owner: тільки власник
   usage: використання
+  trust_usage: 'Використання: .trust <reply|@user|id>'
+  untrust_usage: 'Використання: .untrust <reply|@user|id>'
+  max_reached: Досягнуто ліміт довірених користувачів або груп
   trust_already: вже у списку
   trust_added: додано до довірених
   trust_removed: видалено з довірених
@@ -221,6 +224,9 @@ trusted:
   nonick_toggled_off: NoNick вимкнено для {name}
   nonick_list_empty: Список NoNick порожній
   nonick_list_title: 🔑 <b>NoNick користувачі:</b>
+  trusttemp_usage: 'Використання: .trusttemp <reply|@user|id> <30m|2h|7d> або відповіддю: .trusttemp <термін>'
+  trusttemp_invalid_duration: 'Неправильний формат терміну. Приклади: 30m, 2h, 7d'
+  trusttemp_too_long: 'Максимальний термін тимчасового доступу — 365 днів'
   timed_trusted_empty: Немає тимчасових довірених
   timed_trusted_title: ⏳ <b>Тимчасові довірені:</b>
   trust_expiring: ' — залишилось {time}'
@@ -285,6 +291,18 @@ trusted:
   custom_title: 🧩 <b>Кастомні модулі</b> для <code>{user}</code>
   custom_footer: 💡 Тапни модуль щоб перемкнути
   custom_empty: 📭 Немає кастомних модулів
+  main_title: 'ДОВІРЕНІ КОРИСТУВАЧІ'
+  main_owner: 'власник'
+  main_users: 'користувачі'
+  main_nonick: 'nonick'
+  main_timed: 'тимчасові'
+  main_empty: 'немає довірених користувачів'
+  main_select: 'вибери користувача для керування доступом'
+  main_add_hint: 'Використовуй .trust <reply/id>'
+  btn_add: '➕ Додати'
+  btn_refresh: '🔄 Оновити'
+  percmd_shell_title: 'Команди для {user}'
+  percmd_page: 'Сторінка {page}/{total}'
 updates:
   description: Авто-оновлення та перезапуск тетко
   cmd_update: Оновити тетко з git

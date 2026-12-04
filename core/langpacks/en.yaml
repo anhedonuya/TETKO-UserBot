@@ -197,6 +197,9 @@ trusted:
   description: Trusted users
   not_owner: owner only
   usage: usage
+  trust_usage: 'Usage: .trust <reply|@user|id>'
+  untrust_usage: 'Usage: .untrust <reply|@user|id>'
+  max_reached: Trusted users or groups limit reached
   trust_already: already trusted
   trust_added: added to trusted
   trust_removed: removed from trusted
@@ -221,6 +224,9 @@ trusted:
   nonick_toggled_off: NoNick disabled for {name}
   nonick_list_empty: NoNick list is empty
   nonick_list_title: 🔑 <b>NoNick users:</b>
+  trusttemp_usage: 'Usage: .trusttemp <reply|@user|id> <30m|2h|7d> or reply with .trusttemp <duration>'
+  trusttemp_invalid_duration: 'Invalid duration. Examples: 30m, 2h, 7d'
+  trusttemp_too_long: 'Maximum temporary access duration is 365 days'
   timed_trusted_empty: No temporary trusted
   timed_trusted_title: ⏳ <b>Temporary trusted:</b>
   trust_expiring: ' — {time} left'
@@ -285,6 +291,17 @@ trusted:
   custom_title: 🧩 <b>Custom modules</b> for <code>{user}</code>
   custom_footer: 💡 Tap module to toggle
   custom_empty: 📭 No custom modules
+  main_title: 'TRUSTED USERS'
+  main_owner: 'owner'
+  main_users: 'users'
+  main_nonick: 'nonick'
+  main_timed: 'temporary'
+  main_empty: 'no trusted users'
+  main_select: 'select a user to manage access'
+  btn_add: '➕ Add'
+  btn_refresh: '🔄 Refresh'
+  percmd_shell_title: 'Commands for {user}'
+  percmd_page: 'Page {page}/{total}'
 updates:
   description: Auto-update and restart of tetko
   cmd_update: Update tetko from git
