@@ -22,7 +22,7 @@
 
         @command(name="hello", description="Поприветствовать")
         async def hello_cmd(self, event, args):
-            await event.edit("👋 Привет!")
+            await event.edit("◇ Привет!")
 
 Загрузчик найдёт класс автоматически.
 
@@ -165,7 +165,7 @@ API:
 
 Кнопка-переключатель inline-запроса в поле ввода:
 
-    {"label": "✏️ изменить", "kind": "switch_current", "query": "ключ "}
+    {"label": "◇ изменить", "kind": "switch_current", "query": "ключ "}
 
 9. Локализация
 --------------
@@ -291,7 +291,7 @@ log_chat_id). Настроить лог-чат — команда .logchat.
 
         @command(name="ownerping", only_for="owner")
         async def owner_cmd(self, event):
-            await event.edit("👑 Владелец на связи")
+            await event.edit("◇ Владелец на связи")
 
         @loop(interval=30)
         async def tick(self):

@@ -432,11 +432,11 @@ class _RawCallbackUpdateAdapter:
 
 class InlineHandlers:
     BTN_URL_PREFIX = "tg://btn/"
-    EMOJI_TELESCOPE = '<tg-emoji emoji-id="5429283852684124412">🔭</tg-emoji>'
-    EMOJI_BLOCK = '<tg-emoji emoji-id="5767151002666929821">🚫</tg-emoji>'
-    EMOJI_CRYSTAL = '<tg-emoji emoji-id="5361837567463399422">🔮</tg-emoji>'
-    EMOJI_SHIELD = '<tg-emoji emoji-id="5379679518740978720">🛡</tg-emoji>'
-    EMOJI_TOT = '<tg-emoji emoji-id="5085121109574025951">🫧</tg-emoji>'
+    EMOJI_TELESCOPE = '◇'
+    EMOJI_BLOCK = '✕'
+    EMOJI_CRYSTAL = '◇'
+    EMOJI_SHIELD = '✕'
+    EMOJI_TOT = '◇'
 
     def __init__(self, kernel: Any, bot_client: Any) -> None:
         self.kernel = kernel
@@ -1751,7 +1751,7 @@ class InlineHandlers:
                             buttons=[
                                 [
                                     Button.switch_inline(
-                                        f"🏄 {self.lang['execute']}: {pattern}",
+                                        f"◇ {self.lang['execute']}: {pattern}",
                                         query=pattern,
                                         same_peer=True,
                                     )
@@ -1830,16 +1830,16 @@ class InlineHandlers:
                         if not getattr(event, "sender_id", False) == getattr(
                             self.kernel, "ADMIN_ID", False
                         ):
-                            tip = "\n🗿 <em>The message will not be deleted on its own....</em>"
+                            tip = "\n◇ <em>The message will not be deleted on its own....</em>"
                         else:
-                            tip = "\n⏳ <em>This message will be deleted!</em>"
+                            tip = "\n◌ <em>This message will be deleted!</em>"
 
                         builder = event.builder.article(
                             id=query_cmd,
-                            title="💣 Do not delete ID!",
-                            description="✏️ Write the meaning...",
+                            title="✕ Do not delete ID!",
+                            description="◇ Write the meaning...",
                             text=(
-                                f"🎲 <strong><a href='tg://btn/{html.escape(query_cmd, quote=True)}'>"
+                                f"◇ <strong><a href='tg://btn/{html.escape(query_cmd, quote=True)}'>"
                                 "I send a request to the module...​</a></strong>"
                             )
                             + tip,
@@ -2007,7 +2007,7 @@ class InlineHandlers:
                 [
                     event.builder.article(
                         "Error",
-                        text=f"🃏 {self.lang['error']}:\n <pre>{html.escape(error_traceback)}</pre>",
+                        text=f"◇ {self.lang['error']}:\n <pre>{html.escape(error_traceback)}</pre>",
                         description=f"{self.lang['error_description']}: {str(e)[:50]}",
                         parse_mode="html",
                         thumb=thumb,
@@ -2193,7 +2193,7 @@ class InlineHandlers:
             parts = data_str.split(":", 1)
             if len(parts) < 2 or not parts[1]:
                 return await event.answer(
-                    f"⚠️ {self.lang['traceback_invalid_id']}", alert=True
+                    f"△ {self.lang['traceback_invalid_id']}", alert=True
                 )
 
             error_id = parts[1]
@@ -2201,7 +2201,7 @@ class InlineHandlers:
 
             if not traceback_text:
                 return await event.answer(
-                    f"⚠️ {self.lang['traceback_expired']}", alert=True
+                    f"△ {self.lang['traceback_expired']}", alert=True
                 )
 
             if len(traceback_text) > 3800:
@@ -2227,7 +2227,7 @@ class InlineHandlers:
             parts = data_str.split(":", 1)
             if len(parts) < 2 or not parts[1]:
                 return await event.answer(
-                    f"⚠️ {self.lang['invalid_request']}", alert=True
+                    f"△ {self.lang['invalid_request']}", alert=True
                 )
 
             func_hash = parts[1]
@@ -2243,15 +2243,15 @@ class InlineHandlers:
 
             if not similar_ids:
                 return await event.answer(
-                    f"📋 {self.lang['no_similar_errors']}", alert=True
+                    f"▸ {self.lang['no_similar_errors']}", alert=True
                 )
 
             buttons = [
-                [Button.inline(f"🔍 {eid}", data=f"show_tb:{eid}")]
+                [Button.inline(f"◇ {eid}", data=f"show_tb:{eid}")]
                 for eid in similar_ids
             ]
             await event.edit(
-                f"📋 <b>{self.lang['similar_errors']} ({len(similar_ids)}):</b>",
+                f"▸ <b>{self.lang['similar_errors']} ({len(similar_ids)}):</b>",
                 parse_mode="html",
                 buttons=buttons,
             )
@@ -2265,7 +2265,7 @@ class InlineHandlers:
             parts = data_str.split(":", 2)
             if len(parts) < 2 or not parts[1]:
                 return await event.answer(
-                    f"⚠️ {self.lang['invalid_format']}", alert=True
+                    f"△ {self.lang['invalid_format']}", alert=True
                 )
 
             klogger = getattr(self.kernel, "klogger", None) or getattr(
@@ -2283,7 +2283,7 @@ class InlineHandlers:
 
             if not error_type or not source:
                 return await event.answer(
-                    f"⚠️ {self.lang['invalid_request']}", alert=True
+                    f"△ {self.lang['invalid_request']}", alert=True
                 )
 
             if klogger is not None:
@@ -2292,7 +2292,7 @@ class InlineHandlers:
                 self.kernel.cache.set(f"mute:{error_type}:{source}", True, ttl=3600)
 
             await event.answer(
-                f"🔕 {self.lang('muted_for_hour', error_type=html.escape(error_type), source=html.escape(source))}",
+                f"◇ {self.lang('muted_for_hour', error_type=html.escape(error_type), source=html.escape(source))}",
                 alert=True,
             )
         except Exception as e:

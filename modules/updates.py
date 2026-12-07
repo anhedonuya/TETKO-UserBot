@@ -48,7 +48,7 @@ class UpdatesModule(Module):
 
     name = "Updates"
     __compat__ = "0.0.9.0"
-    version = "1.4.0"
+    version = "1.4.1"
     author = "@anhedonuya"
     description = "Auto-update and restart of TETKO"
 
@@ -161,7 +161,7 @@ class UpdatesModule(Module):
         if seen == latest:
             return
 
-        text = _bq("⬆️ TETKO — доступно обновление") + "\n" + _shell([
+        text = _bq("◇ TETKO — доступно обновление") + "\n" + _shell([
             "current    " + str(current),
             "latest     " + str(latest),
             "branch     " + str(self._branch()),

@@ -45,20 +45,10 @@ def _make_btn_style(style_name, emoji_id=None):
 
 
 
-import re as _re
-
-_TG_EMOJI_RE = _re.compile(r'<tg-emoji emoji-id="(\d+)">(.*?)</tg-emoji>')
 
 
-def _split_label(label: str) -> tuple[str, int | None]:
-    if not isinstance(label, str):
-        return str(label), None
-    m = _TG_EMOJI_RE.search(label)
-    if not m:
-        return label, None
-    emoji_id = int(m.group(1))
-    plain = _TG_EMOJI_RE.sub(lambda x: x.group(2), label)
-    return plain, emoji_id
+def _split_label(label):
+    return str(label), None
 
 class Inline:
     """Менеджер inline-кнопок и временных callback-хендлеров."""

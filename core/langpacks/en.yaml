@@ -128,9 +128,9 @@ settings:
 tek:
   cfg_set_usage: "Usage: <code>.cfg set &lt;module&gt; &lt;key&gt; &lt;value&gt;</code>"
   cfg_del_usage: "Usage: <code>.cfg del &lt;module&gt; &lt;key&gt;</code>"
-  cfg_set_done: "✅ <code>{key}</code> = <code>{value}</code>"
-  cfg_del_done: "🗑 Removed <code>{key}</code>"
-  menu_closed: "🗑 <i>Menu closed</i>"
+  cfg_set_done: "✓ <code>{key}</code> = <code>{value}</code>"
+  cfg_del_done: "✕ Removed <code>{key}</code>"
+  menu_closed: "✕ <i>Menu closed</i>"
   updated: "Updated"
   page: "{page}/{total}"
   description: Modules, commands, hiding, info
@@ -177,10 +177,10 @@ tek:
   cfg_modules_title_user: User configs
   cfg_not_found: config {module} not found
   cfg_hint: 'Commands: <code>{prefix}ftekcfg set -f &lt;Module&gt; &lt;key&gt; &lt;value&gt;</code>'
-  cfg_module_title: '🔧 <b>Module: {name}</b>'
+  cfg_module_title: '◇ <b>Module: {name}</b>'
   cfg_key_line: '  <code>{key}</code> = <code>{value}</code>'
-  cfg_edit_title: ✏️ <b>Editing:</b> <code>{module}.{key}</code>
-  cfg_inline_hint: 💡 Type the new value in the input field above and send it.
+  cfg_edit_title: ◇ <b>Editing:</b> <code>{module}.{key}</code>
+  cfg_inline_hint: ◇ Type the new value in the input field above and send it.
   cfg_hint_ftekcfg: 'Commands: <code>{prefix}ftekcfg set -f &lt;Module&gt; &lt;key&gt; &lt;value&gt;</code>'
 terminal:
   description: Execute shell commands (owner only)
@@ -206,91 +206,91 @@ trusted:
   trust_not_in_list: not in trusted list
   trustlist_empty: list is empty
   trustlist_title: trusted users
-  btn_cmds: 📋 Commands
-  btn_inline_cmds: 🎯 Inline commands
-  btn_allow_all: ✅ Allow all
-  btn_deny_all: 🚫 Deny all
-  btn_close: 🗑 Close
-  btn_confirm_delete: 🗑 Delete
-  btn_cancel: ❌ Cancel
+  btn_cmds: ▸ Commands
+  btn_inline_cmds: ▸ Inline commands
+  btn_allow_all: ✓ Allow all
+  btn_deny_all: ✕ Deny all
+  btn_close: ✕ Close
+  btn_confirm_delete: ✕ Delete
+  btn_cancel: ✕ Cancel
   trustaccess_usage: 'Usage: .trustaccess <reply|@user|id>'
-  trustaccess_title: 🔐 <b>Access for {user}:</b>
+  trustaccess_title: ◇ <b>Access for {user}:</b>
   trustaccess_footer: <i>Tap category to toggle</i>
   access_allowed: allowed
   access_denied: denied
   access_allowed_group: allowed via group
   nonick_usage: 'Usage: .nonickuser <reply|@user|id>'
-  nonick_toggled_on: 🔑 NoNick enabled for {name}
+  nonick_toggled_on: ◇ NoNick enabled for {name}
   nonick_toggled_off: NoNick disabled for {name}
   nonick_list_empty: NoNick list is empty
-  nonick_list_title: 🔑 <b>NoNick users:</b>
+  nonick_list_title: ◇ <b>NoNick users:</b>
   trusttemp_usage: 'Usage: .trusttemp <reply|@user|id> <30m|2h|7d> or reply with .trusttemp <duration>'
   trusttemp_invalid_duration: 'Invalid duration. Examples: 30m, 2h, 7d'
   trusttemp_too_long: 'Maximum temporary access duration is 365 days'
   timed_trusted_empty: No temporary trusted
-  timed_trusted_title: ⏳ <b>Temporary trusted:</b>
+  timed_trusted_title: ◌ <b>Temporary trusted:</b>
   trust_expiring: ' — {time} left'
-  trust_expired: '⏰ Trust expired: {user}'
-  percmd_title: 📋 <b>Commands for {user}:</b>
+  trust_expired: '◌ Trust expired: {user}'
+  percmd_title: ▸ <b>Commands for {user}:</b>
   percmd_back: ← Back
-  inlinecmd_title: 🎯 <b>Inline commands for {user}:</b>
+  inlinecmd_title: ▸ <b>Inline commands for {user}:</b>
   inlinecmd_empty: No inline commands
   trustcmd_usage: 'Usage: .trustcmd <reply|@user|id> [+|-] <command> | list'
-  trustcmd_list_title: 📋 <b>Per-command access for {user}:</b>
+  trustcmd_list_title: ▸ <b>Per-command access for {user}:</b>
   trustcmd_list_empty: No per-command access
   trustcmd_not_found: 'Command not found: {cmd}'
-  trustcmd_added: ✅ Allowed <code>{cmd}</code> for {user}
-  trustcmd_removed: 🚫 Denied <code>{cmd}</code> for {user}
+  trustcmd_added: ✓ Allowed <code>{cmd}</code> for {user}
+  trustcmd_removed: ✕ Denied <code>{cmd}</code> for {user}
   inlinesec_usage: 'Usage: .inlinesec <reply|@user|id> [command]'
   inlinesec_not_found: 'Inline command not found: {cmd}'
-  inlinesec_allowed: ✅ Allowed <code>{cmd}</code> for {user}
-  inlinesec_denied: 🚫 Denied <code>{cmd}</code> for {user}
+  inlinesec_allowed: ✓ Allowed <code>{cmd}</code> for {user}
+  inlinesec_denied: ✕ Denied <code>{cmd}</code> for {user}
   sgroup_usage: 'Usage: .sgroup create|delete|add|remove|list|access|info'
   sgroup_already_exists: 'Group already exists: {name}'
-  sgroup_created: '✅ Group created: {name}'
+  sgroup_created: '✓ Group created: {name}'
   sgroup_not_found: 'Group not found: {name}'
-  sgroup_deleted: '🗑 Group deleted: {name}'
+  sgroup_deleted: '✕ Group deleted: {name}'
   sgroup_user_in_group: User already in group
-  sgroup_user_added: ✅ {user} added to {group}
+  sgroup_user_added: ✓ {user} added to {group}
   sgroup_user_not_in_group: User not in group
-  sgroup_user_removed: 🗑 {user} removed from {group}
+  sgroup_user_removed: ✕ {user} removed from {group}
   sgroup_list_empty: No groups
-  sgroup_list_title: 📋 <b>Access groups:</b>
-  sgroup_menu_title: '🔐 <b>Group: {name}</b>'
-  sgroup_confirm_delete: 🗑 Delete group {name}?
-  sgroup_btn_access: 🔐 Access
-  sgroup_btn_delete: 🗑 Delete
+  sgroup_list_title: ▸ <b>Access groups:</b>
+  sgroup_menu_title: '◇ <b>Group: {name}</b>'
+  sgroup_confirm_delete: ✕ Delete group {name}?
+  sgroup_btn_access: ◇ Access
+  sgroup_btn_delete: ✕ Delete
   sgroup_info_users_empty: none
   sgroup_info_access_empty: none
   ownerprefix_usage: 'Usage: .ownerprefix [reply|@user|id]'
   ownerprefix_source_personal: personal
   ownerprefix_source_fallback: fallback
-  ownerprefix_one: '👤 {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
-  ownerprefix_list_title: 👑 <b>Owner prefixes:</b>
+  ownerprefix_one: '◇ {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
+  ownerprefix_list_title: ◇ <b>Owner prefixes:</b>
   ownerprefix_list_item: '• {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
   watcher_usage: 'Usage: .watcher <module> <watcher>'
   watcher_not_found: 'Watcher not found: {module}.{watcher}'
-  watcher_enabled: ✅ {module}.{watcher} enabled
-  watcher_disabled: 🚫 {module}.{watcher} disabled
+  watcher_enabled: ✓ {module}.{watcher} enabled
+  watcher_disabled: ✕ {module}.{watcher} disabled
   watchers_empty: No watchers
-  watchers_title: 👁 <b>Watchers:</b>
-  watchers_debug_title: 👁 <b>Watchers debug:</b>
+  watchers_title: ◇ <b>Watchers:</b>
+  watchers_debug_title: ◇ <b>Watchers debug:</b>
   watchers_debug_empty: Not found
-  trusted_error: '❌ Error: {error}'
-  trusted_error_full: '❌ Error: {error}
+  trusted_error: '✕ Error: {error}'
+  trusted_error_full: '✕ Error: {error}
 
     <pre>{full_error}</pre>'
-  access_title: 🔐 <b>Access</b> for <code>{user}</code>
+  access_title: ◇ <b>Access</b> for <code>{user}</code>
   access_via_group: via group
-  access_footer: 💡 Tap category to toggle
-  btn_percmd: 📋 Commands
+  access_footer: ◇ Tap category to toggle
+  btn_percmd: ▸ Commands
   btn_back: ← Back
-  menu_closed: 🗑 Menu closed
-  no_access_cmd: 🚫 No access to command
-  btn_custom: 🧩 Custom
-  custom_title: 🧩 <b>Custom modules</b> for <code>{user}</code>
-  custom_footer: 💡 Tap module to toggle
-  custom_empty: 📭 No custom modules
+  menu_closed: ✕ Menu closed
+  no_access_cmd: ✕ No access to command
+  btn_custom: ◇ Custom
+  custom_title: ◇ <b>Custom modules</b> for <code>{user}</code>
+  custom_footer: ◇ Tap module to toggle
+  custom_empty: ◇ No custom modules
   main_title: 'TRUSTED USERS'
   main_owner: 'owner'
   main_users: 'users'
@@ -298,8 +298,8 @@ trusted:
   main_timed: 'temporary'
   main_empty: 'no trusted users'
   main_select: 'select a user to manage access'
-  btn_add: '➕ Add'
-  btn_refresh: '🔄 Refresh'
+  btn_add: '+ Add'
+  btn_refresh: '◌ Refresh'
   percmd_shell_title: 'Commands for {user}'
   percmd_page: 'Page {page}/{total}'
 updates:

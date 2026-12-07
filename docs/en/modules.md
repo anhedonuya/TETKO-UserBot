@@ -21,7 +21,7 @@ a class inheriting Module with decorated methods.
 
         @command(name="hello", description="Say hi")
         async def hello_cmd(self, event, args):
-            await event.edit("👋 Hi!")
+            await event.edit("◇ Hi!")
 
 Loader finds the class automatically.
 
@@ -164,7 +164,7 @@ Button styles: primary, success, danger.
 
 Switch-inline button (opens inline in input field):
 
-    {"label": "✏️ edit", "kind": "switch_current", "query": "key "}
+    {"label": "◇ edit", "kind": "switch_current", "query": "key "}
 
 9. Localization
 ---------------
@@ -289,7 +289,7 @@ Used by ping, tek, cfg.
 
         @command(name="ownerping", only_for="owner")
         async def owner_cmd(self, event):
-            await event.edit("👑 Owner online")
+            await event.edit("◇ Owner online")
 
         @loop(interval=30)
         async def tick(self):

@@ -151,7 +151,7 @@ def install_callback_handler(kernel, bot_client) -> None:
 
             if not await _is_allowed(kernel, event):
                 try:
-                    await event.answer("🚫 Нет доступа", alert=True)
+                    await event.answer("✕ Нет доступа", alert=True)
                 except Exception:
                     pass
                 return

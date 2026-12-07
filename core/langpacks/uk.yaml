@@ -128,9 +128,9 @@ settings:
 tek:
   cfg_set_usage: "Використання: <code>.cfg set &lt;модуль&gt; &lt;ключ&gt; &lt;значення&gt;</code>"
   cfg_del_usage: "Використання: <code>.cfg del &lt;модуль&gt; &lt;ключ&gt;</code>"
-  cfg_set_done: "✅ <code>{key}</code> = <code>{value}</code>"
-  cfg_del_done: "🗑 Видалено <code>{key}</code>"
-  menu_closed: "🗑 <i>Меню закрито</i>"
+  cfg_set_done: "✓ <code>{key}</code> = <code>{value}</code>"
+  cfg_del_done: "✕ Видалено <code>{key}</code>"
+  menu_closed: "✕ <i>Меню закрито</i>"
   updated: "Оновлено"
   page: "{page}/{total}"
   description: Модулі, команди, приховування, інфо
@@ -177,10 +177,10 @@ tek:
   cfg_modules_title_user: Користувацькі конфіги
   cfg_not_found: конфіг {module} не знайдено
   cfg_hint: 'Команди: <code>{prefix}ftekcfg set -f &lt;Module&gt; &lt;key&gt; &lt;value&gt;</code>'
-  cfg_module_title: '🔧 <b>Модуль: {name}</b>'
+  cfg_module_title: '◇ <b>Модуль: {name}</b>'
   cfg_key_line: '  <code>{key}</code> = <code>{value}</code>'
-  cfg_edit_title: ✏️ <b>Редагування:</b> <code>{module}.{key}</code>
-  cfg_inline_hint: 💡 Введи нове значення у полі вище та надішли боту.
+  cfg_edit_title: ◇ <b>Редагування:</b> <code>{module}.{key}</code>
+  cfg_inline_hint: ◇ Введи нове значення у полі вище та надішли боту.
   cfg_hint_ftekcfg: 'Команди: <code>{prefix}ftekcfg set -f &lt;Module&gt; &lt;key&gt; &lt;value&gt;</code>'
 terminal:
   description: Виконання shell-команд (тільки власник)
@@ -206,91 +206,91 @@ trusted:
   trust_not_in_list: не у списку довірених
   trustlist_empty: список порожній
   trustlist_title: довірені користувачі
-  btn_cmds: 📋 Команди
-  btn_inline_cmds: 🎯 Інлайн-команди
-  btn_allow_all: ✅ Дозволити все
-  btn_deny_all: 🚫 Заборонити все
-  btn_close: 🗑 Закрити
-  btn_confirm_delete: 🗑 Видалити
-  btn_cancel: ❌ Скасувати
+  btn_cmds: ▸ Команди
+  btn_inline_cmds: ▸ Інлайн-команди
+  btn_allow_all: ✓ Дозволити все
+  btn_deny_all: ✕ Заборонити все
+  btn_close: ✕ Закрити
+  btn_confirm_delete: ✕ Видалити
+  btn_cancel: ✕ Скасувати
   trustaccess_usage: 'Використання: .trustaccess <reply|@user|id>'
-  trustaccess_title: 🔐 <b>Доступи для {user}:</b>
+  trustaccess_title: ◇ <b>Доступи для {user}:</b>
   trustaccess_footer: <i>Тапни категорію щоб перемкнути</i>
   access_allowed: дозволено
   access_denied: заборонено
   access_allowed_group: дозволено через групу
   nonick_usage: 'Використання: .nonickuser <reply|@user|id>'
-  nonick_toggled_on: 🔑 NoNick увімкнено для {name}
+  nonick_toggled_on: ◇ NoNick увімкнено для {name}
   nonick_toggled_off: NoNick вимкнено для {name}
   nonick_list_empty: Список NoNick порожній
-  nonick_list_title: 🔑 <b>NoNick користувачі:</b>
+  nonick_list_title: ◇ <b>NoNick користувачі:</b>
   trusttemp_usage: 'Використання: .trusttemp <reply|@user|id> <30m|2h|7d> або відповіддю: .trusttemp <термін>'
   trusttemp_invalid_duration: 'Неправильний формат терміну. Приклади: 30m, 2h, 7d'
   trusttemp_too_long: 'Максимальний термін тимчасового доступу — 365 днів'
   timed_trusted_empty: Немає тимчасових довірених
-  timed_trusted_title: ⏳ <b>Тимчасові довірені:</b>
+  timed_trusted_title: ◌ <b>Тимчасові довірені:</b>
   trust_expiring: ' — залишилось {time}'
-  trust_expired: '⏰ Довіра закінчилась: {user}'
-  percmd_title: 📋 <b>Команди для {user}:</b>
+  trust_expired: '◌ Довіра закінчилась: {user}'
+  percmd_title: ▸ <b>Команди для {user}:</b>
   percmd_back: ← Назад
-  inlinecmd_title: 🎯 <b>Інлайн-команди для {user}:</b>
+  inlinecmd_title: ▸ <b>Інлайн-команди для {user}:</b>
   inlinecmd_empty: Немає інлайн-команд
   trustcmd_usage: 'Використання: .trustcmd <reply|@user|id> [+|-] <command> | list'
-  trustcmd_list_title: 📋 <b>Персональні доступи для {user}:</b>
+  trustcmd_list_title: ▸ <b>Персональні доступи для {user}:</b>
   trustcmd_list_empty: Немає персональних доступів
   trustcmd_not_found: 'Команда не знайдена: {cmd}'
-  trustcmd_added: ✅ Дозволено <code>{cmd}</code> для {user}
-  trustcmd_removed: 🚫 Заборонено <code>{cmd}</code> для {user}
+  trustcmd_added: ✓ Дозволено <code>{cmd}</code> для {user}
+  trustcmd_removed: ✕ Заборонено <code>{cmd}</code> для {user}
   inlinesec_usage: 'Використання: .inlinesec <reply|@user|id> [command]'
   inlinesec_not_found: 'Інлайн-команда не знайдена: {cmd}'
-  inlinesec_allowed: ✅ Дозволено <code>{cmd}</code> для {user}
-  inlinesec_denied: 🚫 Заборонено <code>{cmd}</code> для {user}
+  inlinesec_allowed: ✓ Дозволено <code>{cmd}</code> для {user}
+  inlinesec_denied: ✕ Заборонено <code>{cmd}</code> для {user}
   sgroup_usage: 'Використання: .sgroup create|delete|add|remove|list|access|info'
   sgroup_already_exists: 'Група вже існує: {name}'
-  sgroup_created: '✅ Створено групу: {name}'
+  sgroup_created: '✓ Створено групу: {name}'
   sgroup_not_found: 'Групу не знайдено: {name}'
-  sgroup_deleted: '🗑 Видалено групу: {name}'
+  sgroup_deleted: '✕ Видалено групу: {name}'
   sgroup_user_in_group: Користувач вже в групі
-  sgroup_user_added: ✅ {user} додано в {group}
+  sgroup_user_added: ✓ {user} додано в {group}
   sgroup_user_not_in_group: Користувач не в групі
-  sgroup_user_removed: 🗑 {user} видалено з {group}
+  sgroup_user_removed: ✕ {user} видалено з {group}
   sgroup_list_empty: Немає груп
-  sgroup_list_title: 📋 <b>Групи доступу:</b>
-  sgroup_menu_title: '🔐 <b>Група: {name}</b>'
-  sgroup_confirm_delete: 🗑 Видалити групу {name}?
-  sgroup_btn_access: 🔐 Доступи
-  sgroup_btn_delete: 🗑 Видалити
+  sgroup_list_title: ▸ <b>Групи доступу:</b>
+  sgroup_menu_title: '◇ <b>Група: {name}</b>'
+  sgroup_confirm_delete: ✕ Видалити групу {name}?
+  sgroup_btn_access: ◇ Доступи
+  sgroup_btn_delete: ✕ Видалити
   sgroup_info_users_empty: немає
   sgroup_info_access_empty: немає
   ownerprefix_usage: 'Використання: .ownerprefix [reply|@user|id]'
   ownerprefix_source_personal: особистий
   ownerprefix_source_fallback: система
-  ownerprefix_one: '👤 {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
-  ownerprefix_list_title: 👑 <b>Префікси власників:</b>
+  ownerprefix_one: '◇ {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
+  ownerprefix_list_title: ◇ <b>Префікси власників:</b>
   ownerprefix_list_item: '• {user} (<code>{user_id}</code>): <code>{prefix}</code> — {source}'
   watcher_usage: 'Використання: .watcher <module> <watcher>'
   watcher_not_found: 'Watcher не знайдено: {module}.{watcher}'
-  watcher_enabled: ✅ {module}.{watcher} увімкнено
-  watcher_disabled: 🚫 {module}.{watcher} вимкнено
+  watcher_enabled: ✓ {module}.{watcher} увімкнено
+  watcher_disabled: ✕ {module}.{watcher} вимкнено
   watchers_empty: Немає watcher'ів
-  watchers_title: 👁 <b>Watchers:</b>
-  watchers_debug_title: 👁 <b>Watchers debug:</b>
+  watchers_title: ◇ <b>Watchers:</b>
+  watchers_debug_title: ◇ <b>Watchers debug:</b>
   watchers_debug_empty: Не знайдено
-  trusted_error: '❌ Помилка: {error}'
-  trusted_error_full: '❌ Помилка: {error}
+  trusted_error: '✕ Помилка: {error}'
+  trusted_error_full: '✕ Помилка: {error}
 
     <pre>{full_error}</pre>'
-  access_title: 🔐 <b>Доступи</b> для <code>{user}</code>
+  access_title: ◇ <b>Доступи</b> для <code>{user}</code>
   access_via_group: через групу
-  access_footer: 💡 Тапни категорію щоб перемкнути
-  btn_percmd: 📋 Команди
+  access_footer: ◇ Тапни категорію щоб перемкнути
+  btn_percmd: ▸ Команди
   btn_back: ← Назад
-  menu_closed: 🗑 Меню закрито
-  no_access_cmd: 🚫 Немає доступу до команди
-  btn_custom: 🧩 Кастом
-  custom_title: 🧩 <b>Кастомні модулі</b> для <code>{user}</code>
-  custom_footer: 💡 Тапни модуль щоб перемкнути
-  custom_empty: 📭 Немає кастомних модулів
+  menu_closed: ✕ Меню закрито
+  no_access_cmd: ✕ Немає доступу до команди
+  btn_custom: ◇ Кастом
+  custom_title: ◇ <b>Кастомні модулі</b> для <code>{user}</code>
+  custom_footer: ◇ Тапни модуль щоб перемкнути
+  custom_empty: ◇ Немає кастомних модулів
   main_title: 'ДОВІРЕНІ КОРИСТУВАЧІ'
   main_owner: 'власник'
   main_users: 'користувачі'
@@ -299,8 +299,8 @@ trusted:
   main_empty: 'немає довірених користувачів'
   main_select: 'вибери користувача для керування доступом'
   main_add_hint: 'Використовуй .trust <reply/id>'
-  btn_add: '➕ Додати'
-  btn_refresh: '🔄 Оновити'
+  btn_add: '+ Додати'
+  btn_refresh: '◌ Оновити'
   percmd_shell_title: 'Команди для {user}'
   percmd_page: 'Сторінка {page}/{total}'
 updates:

@@ -69,9 +69,9 @@ First run:
 
 Expected startup:
 
-    🤖 Inline-бот подключён: @your_bot
+    ◇ Inline-бот подключён: @your_bot
     MCUB inline запущен, bot_client=…
-    ✅ Ядро TETKO полностью инициализировано и готово!
+    ✓ Ядро TETKO полностью инициализировано и готово!
 
 Console:
 

@@ -74,7 +74,7 @@ class TelegramLogHandler(logging.Handler):
             import traceback
             tb = "".join(traceback.format_exception(*record.exc_info))
             exc = "\n<pre>" + _esc(tb[-1500:]) + "</pre>"
-        icons = {"ERROR": "❌", "WARNING": "⚠️", "CRITICAL": "🔥"}
+        icons = {"ERROR": "✕", "WARNING": "△", "CRITICAL": "✕"}
         icon = icons.get(lvl, "•")
         header = f"{icon} <b>{lvl}</b> <code>{_esc(name)}</code>"
         body = "<blockquote>" + _esc(msg[:1000]) + "</blockquote>"

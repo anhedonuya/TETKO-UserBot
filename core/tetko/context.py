@@ -62,7 +62,7 @@ class Context:
 
         if event is not None and exc is not None:
             try:
-                await event.edit(f"❌ Ошибка: `{exc}`")
+                await event.edit(f"✕ Ошибка: `{exc}`")
             except Exception:
                 pass
 

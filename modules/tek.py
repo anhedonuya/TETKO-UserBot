@@ -8,17 +8,17 @@ from core.tetko import Module, command, db_get, db_set, shell
 START_TIME = time.time()
 log = logging.getLogger("TETKO.module.tek")
 
-EMOJI_SYS = '<tg-emoji emoji-id="6012473147998084083">🙏</tg-emoji>'
-EMOJI_USER = '<tg-emoji emoji-id="5208774197278447727">❤️</tg-emoji>'
-EMOJI_Q = '<tg-emoji emoji-id="6010208325843557447">❔</tg-emoji>'
-EMOJI_TRASH = '<tg-emoji emoji-id="5348118479847333898">🗑</tg-emoji>'
-EMOJI_HEART1 = '<tg-emoji emoji-id="5282797322969852134">❤️</tg-emoji>'
-EMOJI_HEART2 = '<tg-emoji emoji-id="5208814909273445904">❤️</tg-emoji>'
+EMOJI_SYS = '◇'
+EMOJI_USER = '◇'
+EMOJI_Q = '◇'
+EMOJI_TRASH = '✕'
+EMOJI_HEART1 = '◇'
+EMOJI_HEART2 = '◇'
 
-FB_SYS = '🔧'
-FB_USER = '👤'
-FB_Q = '❔'
-FB_TRASH = '🗑'
+FB_SYS = '◇'
+FB_USER = '◇'
+FB_Q = '◇'
+FB_TRASH = '✕'
 
 
 PROMPT = shell.PROMPT
@@ -85,7 +85,7 @@ class Tek(Module):
 
     name = "Tek"
     __compat__ = "0.9.1"
-    version = "2.1.0"
+    version = "2.1.2"
     author = "@anhedonuya & @flexownerAL"
     description = {
         "ru": "Модули, команды, скрытие, инфо",
@@ -151,7 +151,7 @@ class Tek(Module):
     def _module_line(self, mod, lang: str) -> str:
         cmds = self._cmds_for_module(mod)
         if not cmds:
-            return f"▫️ <b>{mod.name}</b>: <i>{self._t('no_cmds')}</i>"
+            return f"› <b>{mod.name}</b>: <i>{self._t('no_cmds')}</i>"
 
         _prefix = getattr(self.kernel, "prefix", ".") or "."
         parts = []
@@ -164,7 +164,7 @@ class Tek(Module):
                 aliases = ", ".join(f"{_prefix}{self._esc(a)}" for a in cmd.aliases)
                 s += f" [<i>{aliases}</i>]"
             parts.append(s)
-        return f"▫️ <b>{mod.name}</b>: " + ", ".join(parts)
+        return f"› <b>{mod.name}</b>: " + ", ".join(parts)
 
     def _find_module(self, name: str):
         registry = self.kernel.registry
@@ -323,7 +323,7 @@ class Tek(Module):
                 self.kernel.inline.make_button(FB_USER + " user", on_user, ttl=600),
             ],
             [
-                self.kernel.inline.make_button("👁 hide", on_hide, ttl=600),
+                self.kernel.inline.make_button("◇ hide", on_hide, ttl=600),
                 self.kernel.inline.make_button(FB_TRASH + " close", on_close, ttl=600),
             ],
         ]
@@ -489,7 +489,7 @@ class Tek(Module):
         chunk = []
         for name in page_mods:
             is_hidden = name in hidden
-            label = ("✅ " if is_hidden else "▫️ ") + str(name)
+            label = ("✓ " if is_hidden else "› ") + str(name)
 
             async def on_toggle(cb, n=name, cur=is_hidden, p=page):
                 h = self._get_hidden()
@@ -1272,10 +1272,10 @@ class Tek(Module):
         _val_display = self._fmt_val_inline(value)
         body_lines = [f"{emoji} <code>{self._esc(key)}</code> <i>({t})</i> = <code>{self._esc(_val_display)}</code>"]
         if description:
-            body_lines.append("📖 <i>" + self._esc(description) + "</i>")
+            body_lines.append("◇ <i>" + self._esc(description) + "</i>")
         if options:
             opts_html = ", ".join(f"<code>{self._esc(str(o))}</code>" for o in options)
-            body_lines.append("📋 Доступные варианты: " + opts_html)
+            body_lines.append("▸ Доступные варианты: " + opts_html)
         if not description and not options:
             body_lines.append(self._esc(self._t("cfg_inline_hint")))
 

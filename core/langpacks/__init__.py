@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import html
 import json
 import re
 from pathlib import Path
@@ -89,10 +88,7 @@ def _load_yaml(file_path: Path, *, icon_syntax: bool = False) -> dict[str, Any]:
 def _render_premium_emoji(value: Any) -> Any:
     if isinstance(value, str):
         return _PREMIUM_EMOJI_RE.sub(
-            lambda match: (
-                f'<tg-emoji emoji-id="{match.group(1)}">'
-                f"{html.escape(match.group(2))}</tg-emoji>"
-            ),
+            lambda match: match.group(2),
             value,
         )
     if isinstance(value, dict):

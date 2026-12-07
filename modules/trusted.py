@@ -50,10 +50,10 @@ CATEGORY_ROWS = [
 ]
 
 PRESETS = {
-    "user":       {"label": "👤 User",       "access": {"modules": True, "inline": True, "callback": True, "aliases": True}},
-    "programmer": {"label": "💻 Programmer", "access": {"modules": True, "eval": True, "terminal": True, "loader": True, "inline": True, "callback": True, "aliases": True}},
-    "moderator":  {"label": "🛡 Moderator",  "access": {"modules": True, "loader": True, "config": True, "security": True, "inline": True, "callback": True, "aliases": True}},
-    "admin":      {"label": "👑 Admin",      "access": {k: True for k in ACCESS_CATEGORIES}},
+    "user":       {"label": "◇ User",       "access": {"modules": True, "inline": True, "callback": True, "aliases": True}},
+    "programmer": {"label": "◇ Programmer", "access": {"modules": True, "eval": True, "terminal": True, "loader": True, "inline": True, "callback": True, "aliases": True}},
+    "moderator":  {"label": "◇ Moderator",  "access": {"modules": True, "loader": True, "config": True, "security": True, "inline": True, "callback": True, "aliases": True}},
+    "admin":      {"label": "◇ Admin",      "access": {k: True for k in ACCESS_CATEGORIES}},
 }
 
 T = "trusted"
@@ -62,7 +62,7 @@ T = "trusted"
 class Trusted(Module):
     name = "Trusted"
     __compat__ = "0.0.9.0"
-    version = "2.0.0"
+    version = "2.0.2"
     author = "@flexownerAL"
     description = "Управление доверенными пользователями и доступами"
 
@@ -377,7 +377,7 @@ class Trusted(Module):
 
         for uid in users[:18]:
             name = await self._display(uid)
-            label = ("🔑 " if uid in nn else "") + str(name)
+            label = ("◇ " if uid in nn else "") + str(name)
             label = label[:28]
 
             async def on_user(cb, target=uid):
@@ -410,10 +410,10 @@ class Trusted(Module):
 
         rows.append([
             self.kernel.inline.make_button(
-                "➕ Add", on_add, ttl=900, style="success"
+                "+ Add", on_add, ttl=900, style="success"
             ),
             self.kernel.inline.make_button(
-                "🔄 Refresh", on_refresh, ttl=900
+                "◌ Refresh", on_refresh, ttl=900
             ),
         ])
         rows.append([
@@ -492,7 +492,7 @@ class Trusted(Module):
 
         if self.cfg.get("notify_on_add", True):
             try:
-                await self._notify("➕ %s → trusted (preset: %s)" % (await self._display(uid), preset_key))
+                await self._notify("+ %s → trusted (preset: %s)" % (await self._display(uid), preset_key))
             except Exception:
                 pass
 
@@ -533,11 +533,11 @@ class Trusted(Module):
 
         if self.cfg.get("notify_on_remove", True):
             try:
-                await self._notify("➖ %s → untrusted" % (await self._display(uid)))
+                await self._notify("─ %s → untrusted" % (await self._display(uid)))
             except Exception:
                 pass
 
-        await event.edit("🚫 untrusted: <code>%d</code>" % uid, parse_mode="html")
+        await event.edit("✕ untrusted: <code>%d</code>" % uid, parse_mode="html")
 
     @command(name="trustlist", aliases=["listtrust"], description="Список доверенных")
     async def cmd_trustlist(self, event, args):
@@ -549,7 +549,7 @@ class Trusted(Module):
         lines = [self._t("trustlist_title"), ""]
         for u in users:
             name = await self._display(u)
-            nn_mark = " 🔑" if u in nn else ""
+            nn_mark = " ◇" if u in nn else ""
             lines.append("• %s <code>(%d)</code>%s" % (self._esc(name), u, nn_mark))
         await event.edit("\n".join(lines), parse_mode="html")
 
@@ -662,7 +662,7 @@ class Trusted(Module):
 
         try:
             await self._notify(
-                "⏳ %s → temporary trusted (%s)" %
+                "◌ %s → temporary trusted (%s)" %
                 (await self._display(uid), duration_arg)
             )
         except Exception:
@@ -854,7 +854,7 @@ class Trusted(Module):
                 async def on_toggle(cb, u=uid, c=cat):
                     if not self._is_owner(cb.sender_id):
                         try:
-                            await cb.answer("🚫 only owner", alert=True)
+                            await cb.answer("✕ only owner", alert=True)
                         except Exception:
                             pass
                         return
@@ -1008,7 +1008,7 @@ class Trusted(Module):
                 await self._set_cmd_access(u, data)
                 await self._show_percmd(cb2, u, pg)
 
-            icon = "✅" if allowed else "🚫"
+            icon = "✓" if allowed else "✕"
             label = "%s %s" % (icon, cmd_name[:24])
             chunk.append(self.kernel.inline.make_button(
                 label,
@@ -1077,12 +1077,12 @@ class Trusted(Module):
         denied = len(names) - allowed
 
         title = self._t("custom_title", user=self._esc(name))
-        stats = "🟢 %d  🔴 %d" % (allowed, denied)
+        stats = "✓ %d  ✕ %d" % (allowed, denied)
 
         body = []
         for mod in slice_:
             on = ca.get(mod, False)
-            icon = "🟢" if on else "🔴"
+            icon = "✓" if on else "✕"
             cnt = len(modules.get(mod, []))
             body.append("%s <b>%s</b> <i>(%d)</i>" % (icon, self._esc(mod), cnt))
 
@@ -1108,7 +1108,7 @@ class Trusted(Module):
             async def on_toggle_mod(cb2, u=uid, m=mod, p=page):
                 if not self._is_owner(cb2.sender_id):
                     try:
-                        await cb2.answer("🚫 only owner", alert=True)
+                        await cb2.answer("✕ only owner", alert=True)
                     except Exception:
                         pass
                     return
@@ -1221,7 +1221,7 @@ class Trusted(Module):
                 lines.append(self._t("trustcmd_list_empty"))
             else:
                 for command_name, allowed in sorted(data.items()):
-                    icon = "✅" if allowed else "🚫"
+                    icon = "✓" if allowed else "✕"
                     lines.append("%s <code>%s</code>" % (
                         icon, self._esc(command_name)))
             await event.edit(chr(10).join(lines), parse_mode="html")
@@ -1405,7 +1405,7 @@ class Trusted(Module):
             prefix = self.kernel.get_prefix_for_sender(self.kernel.context.admin_id)
         except Exception:
             prefix = getattr(self.kernel, "prefix", ".")
-        await event.edit("👑 owner prefix: <code>%s</code>" % self._esc(prefix), parse_mode="html")
+        await event.edit("◇ owner prefix: <code>%s</code>" % self._esc(prefix), parse_mode="html")
 
     @command(name="watchers", description="Список watcher'ов")
     async def cmd_watchers(self, event, args):
@@ -1436,7 +1436,7 @@ class Trusted(Module):
             await event.edit(self._t("watcher_usage"), parse_mode="html")
             return
         await event.edit(
-            "ℹ️ Watcher'ы управляются через ядро, отдельного toggle пока нет.\n"
+            "◇ Watcher'ы управляются через ядро, отдельного toggle пока нет.\n"
             "Смотри список: <code>?watchers</code>",
             parse_mode="html",
         )
@@ -1636,7 +1636,7 @@ class Trusted(Module):
 
             if self.cfg.get("notify_on_expire", True):
                 try:
-                    await self._notify("⏰ trust истёк: %s" % (await self._display(uid)))
+                    await self._notify("◌ trust истёк: %s" % (await self._display(uid)))
                 except Exception:
                     pass
 

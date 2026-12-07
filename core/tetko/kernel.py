@@ -225,7 +225,7 @@ class Kernel:
         async def _cfg_deliver_watcher(event):
             """Удаляет эфемерные сообщения после inline-cfg-edit."""
             txt = (getattr(event, "raw_text", "") or "").strip()
-            if not txt.startswith("✅ Изменения доставлены в инлайн"):
+            if not txt.startswith("✓ Изменения доставлены в инлайн"):
                 return
             import asyncio as _aio
             async def _later():
@@ -270,7 +270,7 @@ class Kernel:
 
     async def stop(self) -> None:
         """Остановка ядра и корректная выгрузка модулей."""
-        log.info("🛑 Остановка ядра TETKO...")
+        log.info("✕ Остановка ядра TETKO...")
 
         for task in self._loop_tasks:
             task.cancel()
@@ -281,7 +281,7 @@ class Kernel:
         for mod_name in list(self.registry.list_modules().keys()):
             await self.loader.unload_module(mod_name)
 
-        log.info("👋 Ядро TETKO остановлено.")
+        log.info("◇ Ядро TETKO остановлено.")
 
     async def log_to_chat(self, text: str):
         """Отправить сообщение в log_chat_id (если задан)."""

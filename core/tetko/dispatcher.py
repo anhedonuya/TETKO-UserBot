@@ -58,7 +58,7 @@ class EventDispatcher:
                         sender_id = getattr(event, "sender_id", None)
                         if self.context is None or not self.context.is_owner(sender_id):
                             try:
-                                await event.edit("🚫 Эта команда только для владельца.")
+                                await event.edit("✕ Эта команда только для владельца.")
                             except Exception:
                                 pass
                             return
@@ -79,7 +79,7 @@ class EventDispatcher:
                             )
                             if not _ok:
                                 try:
-                                    await event.edit("⏳ Слишком часто. Подожди немного.")
+                                    await event.edit("◌ Слишком часто. Подожди немного.")
                                 except Exception:
                                     pass
                                 return
@@ -96,7 +96,7 @@ class EventDispatcher:
                         log.exception(f"Ошибка выполнения команды .{cmd_name}")
                         try:
                             await event.edit(
-                                f"❌ Ошибка в команде `.{cmd_name}`:\n`{e}`"
+                                f"✕ Ошибка в команде `.{cmd_name}`:\n`{e}`"
                             )
                         except Exception:
                             pass
@@ -144,7 +144,7 @@ class EventDispatcher:
         kernel = getattr(client, "kernel", None)
         if kernel is not None and not await self._callback_allowed(kernel, event):
             try:
-                await event.answer("🚫 Нет доступа", alert=True)
+                await event.answer("✕ Нет доступа", alert=True)
             except Exception:
                 pass
             return

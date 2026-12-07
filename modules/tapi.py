@@ -33,7 +33,7 @@ NOTIFY_FLUSH_INTERVAL = 10
 class TAPI(Module):
     name = "TAPI"
     __compat__ = "0.0.9.0"
-    version = "1.1.0"
+    version = "1.1.1"
     author = "@flexownerAL"
     description = "Защита юзербота от лимитов Telegram: throttle, retry, suspend"
 
@@ -303,7 +303,7 @@ class TAPI(Module):
                     if self.cfg.get("log_floodwaits", True):
                         self.log.warning("FloodWait %ds on %s", seconds, name)
                     if self.cfg.get("notify_owner_on_flood", True):
-                        self._queue_notify("⚠️ FloodWait %ds on <code>%s</code>" % (seconds, name))
+                        self._queue_notify("△ FloodWait %ds on <code>%s</code>" % (seconds, name))
                     self._maybe_circuit_break()
                     if self.cfg.get("adaptive_mode", False):
                         asyncio.create_task(self._adapt())
@@ -363,15 +363,15 @@ class TAPI(Module):
             self.cfg.set("mode", "safe")
             for k, v in MODES["safe"].items():
                 self.cfg.set(k, v)
-            self._queue_notify("🔌 Circuit breaker → safe mode (%d FloodWait за %ds)" % (len(recent), window))
+            self._queue_notify("◇ Circuit breaker → safe mode (%d FloodWait за %ds)" % (len(recent), window))
         elif action == "paranoid":
             self.cfg.set("mode", "paranoid")
             for k, v in MODES["paranoid"].items():
                 self.cfg.set(k, v)
-            self._queue_notify("🔌 Circuit breaker → paranoid mode")
+            self._queue_notify("◇ Circuit breaker → paranoid mode")
         elif action == "suspend":
             sec = int(self.cfg.get("peerflood_suspend_seconds", 1800))
-            self._queue_notify("🔌 Circuit breaker → suspend %ds" % sec)
+            self._queue_notify("◇ Circuit breaker → suspend %ds" % sec)
             asyncio.create_task(self._suspend(sec, reason="CircuitBreaker"))
         self._flood_events.clear()
 
@@ -407,7 +407,7 @@ class TAPI(Module):
         self.log.error("suspended %ds (%s)", seconds, reason)
         self._save_state()
         if self.cfg.get("notify_owner_on_suspend", True):
-            await self._notify_now("🛑 TAPI suspend %ds — %s" % (seconds, reason))
+            await self._notify_now("✕ TAPI suspend %ds — %s" % (seconds, reason))
 
     def _queue_notify(self, text):
         self._notify_buffer.append((time.time(), text))
@@ -426,7 +426,7 @@ class TAPI(Module):
                 await self._notify_now(buf[0][1])
                 return
             counts = Counter(t for _, t in buf)
-            lines = ["📊 TAPI batch (%d events за %ds):" % (len(buf), batch_sec), ""]
+            lines = ["◇ TAPI batch (%d events за %ds):" % (len(buf), batch_sec), ""]
             for t, n in counts.most_common(10):
                 lines.append("×%d  %s" % (n, t))
             await self._notify_now("\n".join(lines))
@@ -457,7 +457,7 @@ class TAPI(Module):
         if new < cur:
             self.cfg.set("per_minute", new)
             self.log.warning("adaptive: per_minute %d -> %d", cur, new)
-            self._queue_notify("📉 Adaptive: per_minute %d → %d" % (cur, new))
+            self._queue_notify("△ Adaptive: per_minute %d → %d" % (cur, new))
 
     def _status_text(self):
         now = time.time()

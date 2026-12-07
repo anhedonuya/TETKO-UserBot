@@ -161,7 +161,7 @@ class ModuleLoader:
         full_name = f"tetko_user_modules.{name}"
         sys.modules.pop(full_name, None)
 
-        log.info(f"🗑 Модуль {name} выгружен")
+        log.info(f"✕ Модуль {name} выгружен")
         return True
 
     async def load_all(self) -> int:
