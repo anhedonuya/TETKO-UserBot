@@ -69,6 +69,7 @@ jobs:
             "lib_name=python3.14" \
             "lib_dir=$PREFIX/lib" \
             "include_dir=$PREFIX/include/python3.14" \
+            "ext_suffix=.cpython-314-aarch64-linux-android.so" \
             "pointer_width=64" \
             "build_flags=" \
             "suppress_build_script_link_lines=false" > /tmp/pyo3-config.txt
@@ -82,11 +83,19 @@ jobs:
           cd /tmp/src/pydantic_core-*/
           maturin build --release --target aarch64-linux-android --out /tmp/dist
 
+          wheel unpack /tmp/dist/pydantic_core-*.whl -d /tmp/unpacked
+          mv /tmp/unpacked/pydantic_core-*/pydantic_core/_pydantic_core*.so \
+             /tmp/unpacked/pydantic_core-*/pydantic_core/_pydantic_core.cpython-314-aarch64-linux-android.so
+          rm -f /tmp/dist/pydantic_core-*.whl
+          wheel pack /tmp/unpacked/pydantic_core-*/ -d /tmp/dist
+
           wheel tags \
             --python-tag=cp314 \
             --abi-tag=cp314 \
             --platform-tag=android_24_arm64_v8a \
             --remove /tmp/dist/pydantic_core-*.whl
+
+          unzip -l /tmp/dist/pydantic_core-*.whl | grep "_pydantic_core.cpython-314-aarch64-linux-android.so"
 
       - name: Publish wheels to GitHub Release (tag aiogram)
         env:
