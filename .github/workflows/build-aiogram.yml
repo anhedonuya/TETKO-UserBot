@@ -77,8 +77,9 @@ jobs:
           export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
           export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
           export PYO3_CONFIG_FILE="/tmp/pyo3-config.txt"
+          export RUSTFLAGS="-C link-arg=-Wl,-rpath-link,$PREFIX/lib -C link-arg=-Wl,--allow-shlib-undefined"
 
-          cd /tmp/src/pydantic_core-*
+          cd /tmp/src/pydantic_core-*/
           maturin build --release --target aarch64-linux-android --out /tmp/dist
 
           wheel tags \
