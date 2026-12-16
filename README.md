@@ -66,7 +66,7 @@
 
 После старта — баннер и консоль:
 
-    [console] Команды: restart | stop | help
+    [console] Команды: restart | stop 
 
 ## Команды
 
