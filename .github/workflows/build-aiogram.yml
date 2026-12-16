@@ -22,15 +22,18 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v4
 
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+
       - name: Install Rust Android target & maturin
         run: |
           rustup target add aarch64-linux-android
           pip install --upgrade pip maturin wheel
+
 
       - name: Download & extract Termux Python 3.14 headers
         run: |
@@ -42,6 +45,7 @@ jobs:
           curl -fsSL "$REPO/$DEB_PATH" -o python.deb
           dpkg-deb -x python.deb /tmp/termux-sysroot
 
+
       - name: Download sources and aiogram wheel
         run: |
           mkdir -p /tmp/src /tmp/dist
@@ -52,15 +56,14 @@ jobs:
             pip download --no-deps --no-binary=:all: pydantic-core -d /tmp/src
           fi
           tar -xzf /tmp/src/pydantic_core-*.tar.gz -C /tmp/src
-
           pip download --no-deps --only-binary=:all: aiogram -d /tmp/dist
+
 
       - name: Cross-compile pydantic-core with Android NDK
         run: |
           NDK_DIR="${ANDROID_NDK_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)}"
           TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
           PREFIX="/tmp/termux-sysroot/data/data/com.termux/files/usr"
-
           printf '%s\n' \
             "implementation=CPython" \
             "version=3.14" \
@@ -73,29 +76,15 @@ jobs:
             "pointer_width=64" \
             "build_flags=" \
             "suppress_build_script_link_lines=false" > /tmp/pyo3-config.txt
-
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
           export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
           export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
           export PYO3_CONFIG_FILE="/tmp/pyo3-config.txt"
           export RUSTFLAGS="-C link-arg=-Wl,-rpath-link,$PREFIX/lib -C link-arg=-Wl,--allow-shlib-undefined"
-
           cd /tmp/src/pydantic_core-*/
           maturin build --release --target aarch64-linux-android --out /tmp/dist
-
-          wheel unpack /tmp/dist/pydantic_core-*.whl -d /tmp/unpacked
-          mv /tmp/unpacked/pydantic_core-*/pydantic_core/_pydantic_core*.so \
-             /tmp/unpacked/pydantic_core-*/pydantic_core/_pydantic_core.cpython-314-aarch64-linux-android.so
-          rm -f /tmp/dist/pydantic_core-*.whl
-          wheel pack /tmp/unpacked/pydantic_core-*/ -d /tmp/dist
-
-          wheel tags \
-            --python-tag=cp314 \
-            --abi-tag=cp314 \
-            --platform-tag=android_24_arm64_v8a \
-            --remove /tmp/dist/pydantic_core-*.whl
-
           unzip -l /tmp/dist/pydantic_core-*.whl | grep "_pydantic_core.cpython-314-aarch64-linux-android.so"
+
 
       - name: Publish wheels to GitHub Release (tag aiogram)
         env:
