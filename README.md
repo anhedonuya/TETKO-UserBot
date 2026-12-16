@@ -12,24 +12,29 @@
 
 - **Python 3.10+**
 - **pip**, **git**
-- **Termux** (Android) / **Linux** (Debian, Ubuntu) / **VPS**
+- **Termux** (Android) / **Linux** (Debian, Ubuntu или другие) / **VPS**
 
 ## Установка
 
 ### 1. Termux (Android)
 
     pkg update && pkg upgrade -y
-    pkg install python git clang libffi openssl rust binutils -y
-    pip install --upgrade pip wheel
+    pkg install python git rust binutils -y
+    git clone https://github.com/anhedonuya/TETKO-UserBot.git
+    cd TETKO-UserBot
+    pip install -r requirements.txt
 
-### 2. Linux (Debian / Ubuntu)
+### 2. Debian / Ubuntu
 
     sudo apt update
-    sudo apt install python3 python3-pip git build-essential libffi-dev libssl-dev -y
-    pip3 install --upgrade pip wheel
+    sudo apt install python3 python3-pip git -y
+    git clone https://github.com/anhedonuya/TETKO-UserBot.git
+    cd TETKO-UserBot
+    pip install -r requirements.txt
 
-### 3. Клонирование
-
+### 3. Arch Linux
+    sudo pacman -Syu
+    sudo pacman -S python3 git
     git clone https://github.com/anhedonuya/TETKO-UserBot.git
     cd TETKO-UserBot
     pip install -r requirements.txt
