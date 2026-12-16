@@ -1,12 +1,11 @@
 # TETKO UserBot
 
-Версия **0.0.9.19**. Юзербот для Telegram на базе Telethon.
+Версия **0.0.10.0**. Юзербот для Telegram на базе Telethon.
 
-**Ядро:** TETKO · **Стиль модулей:** tetko-compat 0.0.9.0
+**Ядро:** TETKO · **Стиль модулей:** tetko-compat 0.0.9.1
 
-## Авторы
+## Автор
 
-- [@flexownerAL](https://github.com/flexOwnerAL)
 - [@anhedonuya](https://github.com/anhedonuya)
 
 ## Требования
