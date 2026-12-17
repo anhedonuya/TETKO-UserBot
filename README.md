@@ -1,97 +1,59 @@
 # TETKO UserBot
 
-Версия **0.0.10.0**. Юзербот для Telegram на базе Telethon.
-
-**Ядро:** TETKO · **Стиль модулей:** tetko-compat 0.0.9.1
-
-## Автор
-
-- [@anhedonuya](https://github.com/anhedonuya)
-
-## Требования
-
-- **Python 3.10+**
-- **pip**, **git**
-- **Termux** (Android) / **Linux** (Debian, Ubuntu или другие) / **VPS**
+TETKO — модульный юзербот, который работает от имени твоего аккаунта Telegram через `telethon-tetko`. Версия ядра: `0.0.10.0`. API для новых модулей: `tetko-compat 0.9.1`.
 
 ## Установка
 
-### 1. Termux (Android)
+Нужен Python 3.10 или новее. Если репозиторий уже скачан, в его папке начни с `python3 -m venv .venv`.
 
-    pkg update && pkg upgrade -y
-    pkg install python git rust binutils -y
-    git clone https://github.com/anhedonuya/TETKO-UserBot.git
-    cd TETKO-UserBot
-    pip install -r requirements.txt
+**Termux (Android):**
 
-### 2. Debian / Ubuntu
+    pkg update && pkg upgrade
+    pkg install python python-pip python-ensurepip-wheels git clang make pkg-config rust binutils libffi openssl libxml2 libxslt
+
+`pip` в Termux обновляется через `pkg`, а не через `pip install --upgrade pip`. Часть зависимостей может собираться из исходников, если для твоей версии Python и архитектуры нет готовых пакетов.
+
+**Debian / Ubuntu:**
 
     sudo apt update
-    sudo apt install python3 python3-pip git -y
+    sudo apt install git python3 python3-venv python3-dev build-essential pkg-config cargo libffi-dev libssl-dev libxml2-dev libxslt1-dev
+
+**Клонирование и зависимости:**
+
     git clone https://github.com/anhedonuya/TETKO-UserBot.git
     cd TETKO-UserBot
-    pip install -r requirements.txt
+    python3 -m venv .venv
+    . .venv/bin/activate
+    python -m pip install -r requirements.txt
 
-### 3. Arch Linux
-    sudo pacman -Syu
-    sudo pacman -S python3 git
-    git clone https://github.com/anhedonuya/TETKO-UserBot.git
-    cd TETKO-UserBot
-    pip install -r requirements.txt
+## Первый запуск
 
-### 4. Настройка config.json
-
-    cp config.example.json config.json
-    nano config.json
-
-Заполни:
-
-- **api_id** — https://my.telegram.org (API Development)
-- **api_hash** — там же
-- **phone** — номер аккаунта (в формате +7...)
-- **inline_bot_token** — токен от @BotFather
-- **inline_bot_username** — username бота без @
-
-### 5. Инлайн-бот
-
-Для инлайн-меню нужен свой бот:
-
-1. **@BotFather** → `/newbot`
-2. Получить токен (`123456:ABC-DEF...`)
-3. `/setinline` → выбрать бота → placeholder
-4. Вставить токен и username в `config.json`
-
-## Запуск
-
+    umask 077
     python main.py
 
-**Первый запуск:**
-- Telethon запросит код (SMS / Telegram)
-- Бот определит `admin_id` и запишет в `config.json`
+Если `config.json` ещё не настроен, мастер спросит `api_id` и `api_hash` (на [my.telegram.org](https://my.telegram.org) → API development tools), номер телефона и нужен ли прокси. Telethon запросит код входа и, если включена двухэтапная проверка, пароль. `admin_id` заполняется автоматически, если не задан. Для ручной настройки есть [config.example.json](config.example.json).
 
-После старта — баннер и консоль:
+Для инлайн-кнопок создай отдельного бота через `@BotFather` (`/newbot` и `/setinline`), добавь его токен как `inline_bot_token` в `config.json` и перезапусти TETKO. Имя бота основной клиент получит сам. Без токена юзербот запускается без инлайн-бота.
 
-    [console] Команды: restart | stop 
+Не публикуй `config.json` и файлы `*.session`. Сторонние модули запускаются с правами процесса юзербота — ставь только те, код которых проверил.
 
 ## Команды
 
-- `.ping` — проверить работу
-- `.tek` — модули и команды (инлайн-меню)
+Префикс по умолчанию — `.`.
 
-## Обновление
+| Команда | Что делает |
+| --- | --- |
+| `.ping`, `.latency`, `.info` | Диагностика, задержка и сведения о системе |
+| `.tek`, `.cfg` | Список модулей и их настройки |
+| `.dlm` | Каталог модулей |
+| `.proxy`, `.logchat` | Настройки прокси и чата для логов |
+| `.trusted` | Управление доверенными пользователями |
+| `.setlang ru` | Переключение языка (`ru`, `en`, `uk`) |
 
-    cd TETKO-UserBot
-    git pull
-    pip install -r requirements.txt
+Команды локальной консоли: `help`, `restart`, `stop`. Журнал работы: `tetko.log`.
 
-Затем `Ctrl+C` → `python main.py`.
+## Для разработчиков
 
-## Документация
+Ядро — `core/tetko/`, встроенные модули — `modules/`, пользовательские — `modules_custom/`. См. [API модулей](docs/ru/modules.md). Для старых MCUB-модулей есть слой совместимости.
 
-- [Установка (RU)](docs/ru/installation.md) · [Installation (EN)](docs/en/installation.md)
-- [Написание модулей (RU)](docs/ru/modules.md) · [Writing modules (EN)](docs/en/modules.md)
-- [Ядро (RU)](docs/ru/kernel.md) · [Kernel (EN)](docs/en/kernel.md)
-
-## Лицензия
-
-MIT. См. [LICENSE](LICENSE).
+Автор: `@anhedonuya`. Лицензия: [MIT](LICENSE).
