@@ -169,6 +169,7 @@ def _rule(n=16):
 def _save_config(cfg):
     tmp = CONFIG_PATH.with_suffix(".json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
+        os.fchmod(f.fileno(), 0o600)
         json.dump(cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")
     os.replace(tmp, CONFIG_PATH)
@@ -190,6 +191,19 @@ def _needs_first_run(cfg):
     except (TypeError, ValueError):
         return True
 
+
+def _ask_inline_token(cfg):
+    from getpass import getpass
+    if cfg.get("inline_bot_token") or not sys.stdin.isatty():
+        return False
+    try:
+        token = getpass("Токен от @BotFather (Enter — пропустить): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    if not token:
+        return False
+    cfg["inline_bot_token"] = token
+    return True
 
 def first_run_setup(existing=None):
     cfg = dict(existing or {})
@@ -246,6 +260,7 @@ def first_run_setup(existing=None):
     if ans in ("y", "yes", "д", "да"):
         setup_proxy_interactive(cfg)
 
+    _ask_inline_token(cfg)
     _save_config(cfg)
 
     print()
@@ -400,11 +415,11 @@ def loading_banner(first_run=False):
                 locale = "ru"
         k = get_kernel_strings(locale)
         if first_run:
-            line = k.get("loading_first", "tetko loading in first time.., bugs? t.me/tetkosupport")
+            line = k.get("loading_first", "tetko loading in first time.., bugs? https://t.me/tetkosupp")
         else:
-            line = k.get("loading_normal", "loading ur tetko // t.me/tetkosupport")
+            line = k.get("loading_normal", "loading ur tetko // https://t.me/tetkosupp")
     except Exception:
-        line = "loading ur tetko // t.me/tetkosupport"
+        line = "loading ur tetko // https://t.me/tetkosupp"
 
     print()
     print(f"{C_BOLD}=>{C_RESET} {C_ITAL}{line}{C_RESET}")
@@ -463,7 +478,12 @@ async def console_reader():
 
 
 async def main():
+    setup_inline = "--setup-inline" in sys.argv
+    if setup_inline:
+        sys.argv.remove("--setup-inline")
     cfg, first_run = load_config()
+    if setup_inline and not first_run and _ask_inline_token(cfg):
+        _save_config(cfg)
 
     api_id = int(cfg["api_id"])
     api_hash = cfg["api_hash"]
@@ -519,6 +539,9 @@ async def main():
                 )
                 await bc.start()
                 kernel.bot_client = bc
+                if bc.username and cfg.get("inline_bot_username") != bc.username:
+                    cfg["inline_bot_username"] = kernel.config["inline_bot_username"] = bc.username
+                    _save_config(cfg)
                 log.info(f"inline bot connected: @{bc.username}")
         except Exception as e:
             log.error(f"inline bot start failed: {e}")

@@ -54,8 +54,8 @@ console:
   stopping: stopping tetko...
   unknown: 'unknown: {cmd}'
 kernel:
-  loading_first: tetko loading in first time.., bugs? t.me/tetkosupport
-  loading_normal: loading ur tetko // t.me/tetkosupport
+  loading_first: tetko loading in first time.., bugs? https://t.me/tetkosupp
+  loading_normal: loading ur tetko // https://t.me/tetkosupp
   preparing: preparing kernel
   owner: owner
   premium: premium

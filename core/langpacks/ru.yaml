@@ -54,8 +54,8 @@ console:
   stopping: останавливаю тетко...
   unknown: 'неизвестно: {cmd}'
 kernel:
-  loading_first: тетко загружается впервые.., баги? t.me/tetkosupport
-  loading_normal: загружаю твой тетко // t.me/tetkosupport
+  loading_first: тетко загружается впервые.., баги? https://t.me/tetkosupp
+  loading_normal: загружаю твой тетко // https://t.me/tetkosupp
   preparing: готовлю ядро
   owner: владелец
   premium: премиум

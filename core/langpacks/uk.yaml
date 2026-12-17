@@ -54,8 +54,8 @@ console:
   stopping: зупиняю тетко...
   unknown: 'невідомо: {cmd}'
 kernel:
-  loading_first: тетко завантажується вперше.., баги? t.me/tetkosupport
-  loading_normal: завантажую твій тетко // t.me/tetkosupport
+  loading_first: тетко завантажується вперше.., баги? https://t.me/tetkosupp
+  loading_normal: завантажую твій тетко // https://t.me/tetkosupp
   preparing: готую ядро
   owner: власник
   premium: преміум
