@@ -6,30 +6,48 @@ TETKO — модульный юзербот, который работает о�
 
 Нужен Python 3.10 или новее. Если репозиторий уже скачан, в его папке начни с `python3 -m venv .venv`.
 
-**Termux (Android):**
+### Termux (Android)
 
-    pkg update && pkg upgrade
-    pkg install python python-pip python-ensurepip-wheels git clang make pkg-config rust binutils libffi openssl libxml2 libxslt
+```bash
+pkg update && pkg upgrade
+pkg install python python-pip git
+git clone https://github.com/anhedonuya/TETKO-UserBot.git
+cd TETKO-UserBot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-`pip` в Termux обновляется через `pkg`, а не через `pip install --upgrade pip`. Часть зависимостей может собираться из исходников, если для твоей версии Python и архитектуры нет готовых пакетов.
+### Debian / Ubuntu
 
-**Debian / Ubuntu:**
+```bash
+sudo apt update
+sudo apt install git python3 python3-venv
+git clone https://github.com/anhedonuya/TETKO-UserBot.git
+cd TETKO-UserBot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-    sudo apt update
-    sudo apt install git python3 python3-venv python3-dev build-essential pkg-config cargo libffi-dev libssl-dev libxml2-dev libxslt1-dev
+### Arch Linux
 
-**Клонирование и зависимости:**
-
-    git clone https://github.com/anhedonuya/TETKO-UserBot.git
-    cd TETKO-UserBot
-    python3 -m venv .venv
-    . .venv/bin/activate
-    python -m pip install -r requirements.txt
+```bash
+sudo pacman -Syu
+sudo pacman -S git python3
+git clone https://github.com/anhedonuya/TETKO-UserBot.git
+cd TETKO-UserBot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
 ## Первый запуск
 
-    umask 077
-    python main.py
+```bash
+umask 077
+python main.py
+```
 
 Если `config.json` ещё не настроен, мастер спросит `api_id` и `api_hash` (на [my.telegram.org](https://my.telegram.org) → API development tools), номер телефона и нужен ли прокси. Telethon запросит код входа и, если включена двухэтапная проверка, пароль. `admin_id` заполняется автоматически, если не задан. Для ручной настройки есть [config.example.json](config.example.json).
 
