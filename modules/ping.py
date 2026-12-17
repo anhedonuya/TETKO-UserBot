@@ -10,7 +10,7 @@ from core.tetko.decorators import rate_limit
 
 log = logging.getLogger("TETKO.module.ping")
 
-PING_BANNER = "https://raw.githubusercontent.com/anhedonuya/TETKO-UserBot/main/ping_banner.png"
+PING_BANNER = "https://raw.githubusercontent.com/anhedonuya/TETKO-UserBot/main/img/ping_banner.png"
 
 TG_DCS = {
     1: "149.154.175.53",
@@ -42,7 +42,7 @@ def _ms(v):
 
 class PingModule(Module):
     config = {
-        "banner_url": "https://raw.githubusercontent.com/anhedonuya/TETKO-UserBot/main/ping_banner.png",
+        "banner_url": "https://raw.githubusercontent.com/anhedonuya/TETKO-UserBot/main/img/ping_banner.png",
         "show_banner": True,
         "icmp_host": "1.1.1.1",
         "dns_host": "telegram.org",
