@@ -1,4 +1,4 @@
---find-links https://github.com/rich-beluga/TETKO-UserBot/releases/expanded_assets/aiogram
+--find-links https://github.com/anhedonuya/TETKO-UserBot/releases/expanded_assets/aiogram
 
 telethon-tetko>=1.42.0.post3
 aiogram>=3.13
