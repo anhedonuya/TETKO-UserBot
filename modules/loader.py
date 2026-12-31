@@ -17,6 +17,21 @@ except Exception:
 
 
 MODULES_DIR = "modules_custom"
+_MOD_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_PIP_PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-\[\],=<>!~]*$")
+
+
+def _safe_module_path(name: str) -> tuple[str, str] | tuple[None, None]:
+    clean = str(name or "").strip()
+    if clean.endswith(".py"):
+        clean = clean[:-3]
+    if not _MOD_NAME_RE.fullmatch(clean):
+        return None, None
+    base = Path(MODULES_DIR).resolve()
+    target = (base / f"{clean}.py").resolve()
+    if target.parent != base:
+        return None, None
+    return clean, str(target)
 
 
 def _esc(text):
@@ -31,13 +46,14 @@ class Loader(Module):
     version = "1.5.0"
     author = "@anhedonuya & @flexownerAL"
     description = "Dynamic module loader"
-    config = {"auto_install_reqs": True}
+    config = {"auto_install_reqs": False}
 
     async def _install_requirements(self, code, event):
         m = re.search(r"#\s*(?:req|requirements|pip):\s*(.+)", code, re.IGNORECASE)
         if not m:
             return
-        pkgs = m.group(1).strip().split()
+        raw_pkgs = m.group(1).strip().split()
+        pkgs = [p for p in raw_pkgs if _PIP_PKG_RE.fullmatch(p)]
         if not pkgs:
             return
         await event.edit(
@@ -71,7 +87,7 @@ class Loader(Module):
             meta["description"] = ru or en or "-"
         return meta
 
-    @command("load", aliases=["dlmod"])
+    @command("load", aliases=["dlmod"], only_for="owner")
     async def cmd_load(self, event, args):
         loader = getattr(self.client, "loader", None)
         reply = await event.get_reply_message()
@@ -100,8 +116,10 @@ class Loader(Module):
                 tmp_path = await self.client.download_media(reply, file=tmp_dir)
                 with open(tmp_path, "r", encoding="utf-8") as f:
                     code_content = f.read()
-                mod_name = os.path.splitext(file_name)[0]
-                file_path = os.path.join(MODULES_DIR, mod_name + ".py")
+                mod_name, file_path = _safe_module_path(os.path.splitext(file_name)[0])
+                if not file_path:
+                    await event.edit(shell.wrap(["invalid module name"], cmd="load", trailing=True), parse_mode="html")
+                    return
                 if os.path.abspath(tmp_path) != os.path.abspath(file_path):
                     os.replace(tmp_path, file_path)
             else:
@@ -125,8 +143,11 @@ class Loader(Module):
                             await event.edit(shell.wrap(["http " + str(resp.status)], cmd="load", trailing=True), parse_mode="html")
                             return
                         code_content = await resp.text()
-                        mod_name = url.split("/")[-1].replace(".py", "").split("?")[0]
-                        file_path = os.path.join(MODULES_DIR, mod_name + ".py")
+                        raw_name = url.split("/")[-1].split("?")[0]
+                        mod_name, file_path = _safe_module_path(raw_name)
+                        if not file_path:
+                            await event.edit(shell.wrap(["invalid module name"], cmd="load", trailing=True), parse_mode="html")
+                            return
                         with open(file_path, "w", encoding="utf-8") as f:
                             f.write(code_content)
             except Exception as e:
@@ -182,16 +203,18 @@ class Loader(Module):
                 parse_mode="html",
             )
 
-    @command("unload")
+    @command("unload", only_for="owner")
     async def cmd_unload(self, event, args):
         loader = getattr(self.client, "loader", None)
         if not args:
             await event.edit(shell.wrap(["usage: .unload <name>"], cmd="unload", trailing=True), parse_mode="html")
             return
-        name = args[0].strip().replace(".py", "")
+        name, path = _safe_module_path(args[0])
+        if not path:
+            await event.edit(shell.wrap(["invalid module name"], cmd="unload", trailing=True), parse_mode="html")
+            return
         if loader and hasattr(loader, "unload_module"):
             await loader.unload_module(name)
-        path = os.path.join(MODULES_DIR, name + ".py")
         if os.path.exists(path):
             os.remove(path)
         await event.edit(shell.wrap(["removed " + _esc(name)], cmd="unload", trailing=True), parse_mode="html")
@@ -212,8 +235,10 @@ class Loader(Module):
             lines = ["mods: " + str(len(installed)), ""] + ["  " + n for n in installed]
             await event.edit(shell.wrap(lines, cmd="unlm", trailing=True), parse_mode="html")
             return
-        name = args[0].strip().replace(".py", "")
-        path = os.path.join(MODULES_DIR, name + ".py")
+        name, path = _safe_module_path(args[0])
+        if not path:
+            await event.edit(shell.wrap(["invalid module name"], cmd="unlm", trailing=True), parse_mode="html")
+            return
         if not os.path.exists(path):
             await event.edit(shell.wrap([name + " not found"], cmd="unlm", trailing=True), parse_mode="html")
             return
@@ -253,10 +278,10 @@ class Loader(Module):
             lines = ["mods: " + str(len(installed)), ""] + ["  " + n for n in installed]
             await event.edit(shell.wrap(lines, cmd="um", trailing=True), parse_mode="html")
             return
-        name = args[0].strip()
-        if name.endswith(".py"):
-            name = name[:-3]
-        path = _os.path.join(MODULES_DIR, name + ".py")
+        name, path = _safe_module_path(args[0])
+        if not path:
+            await event.edit(shell.wrap(["invalid module name"], cmd="um", trailing=True), parse_mode="html")
+            return
         if not _os.path.exists(path):
             if _os.path.exists(_os.path.join("modules", name + ".py")):
                 await event.edit(shell.wrap([name + " is system module"], cmd="um", trailing=True), parse_mode="html")

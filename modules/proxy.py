@@ -60,7 +60,7 @@ class Proxy(Module):
         "en": "TETKO proxy control",
     }
 
-    @command(name="proxy", description="Прокси: статус, настройка, тест")
+    @command(name="proxy", description="Прокси: статус, настройка, тест", only_for="owner")
     async def cmd_proxy(self, event, args):
         if not args:
             await self._status(event)

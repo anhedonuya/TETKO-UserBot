@@ -29,7 +29,7 @@ class Settings(Module):
     __compat__ = "0.0.9.0"
     description = "TETKO userbot settings"
 
-    @command(name="setlang", aliases=["lang"], description="Change bot language")
+    @command(name="setlang", aliases=["lang"], description="Change bot language", only_for="owner")
     async def setlang_cmd(self, event, args):
         from core.langpacks import get_available_locales, clear_langpacks_cache
 

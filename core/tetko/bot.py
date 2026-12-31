@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import re
 import secrets
@@ -259,7 +260,33 @@ class BotClient:
 
         return message
 
+    def _is_owner(self, event) -> bool:
+        sender = getattr(event, "sender_id", None)
+        if sender is None:
+            sender = getattr(getattr(event, "from_user", None), "id", None)
+        try:
+            sender = int(sender) if sender is not None else None
+        except (ValueError, TypeError):
+            return False
+        if sender is None or self.kernel is None:
+            return False
+        cfg = getattr(self.kernel, "config", None) or {}
+        owner = cfg.get("admin_id") or cfg.get("owner_id")
+        if owner is None and hasattr(self.kernel, "context"):
+            owner = getattr(self.kernel.context, "admin_id", None)
+        try:
+            return owner is not None and int(owner) == sender
+        except (ValueError, TypeError):
+            return False
+
     async def _handle_inline(self, event):
+        if not self._is_owner(event):
+            try:
+                await event.answer([], cache_time=0, gallery=False)
+            except Exception:
+                pass
+            return
+
         query = (event.text or "").strip()
 
         if query.startswith("cfg_"):
@@ -353,9 +380,9 @@ class BotClient:
             header = rows[0]
             data = rows[1:]
             html_parts = ["<table>"]
-            html_parts.append("<tr>" + "".join(f"<th>{h.strip()}</th>" for h in header) + "</tr>")
+            html_parts.append("<tr>" + "".join(f"<th>{html.escape(h.strip())}</th>" for h in header) + "</tr>")
             for row in data:
-                html_parts.append("<tr>" + "".join(f"<td>{c.strip()}</td>" for c in row) + "</tr>")
+                html_parts.append("<tr>" + "".join(f"<td>{html.escape(c.strip())}</td>" for c in row) + "</tr>")
             html_parts.append("</table>")
             html_text = "".join(html_parts)
 
@@ -615,11 +642,20 @@ class BotClient:
             ], cache_time=0, gallery=False)
             return
 
-        module = info.get("module")
+        pending.pop(token, None)
+
+        module = str(info.get("module") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", module) or ".." in module:
+            await event.answer([], cache_time=0, gallery=False)
+            return
         key = info.get("key")
         parsed = self._parse_cfg_value(raw_value)
 
-        cfg_path = _P("data/tetko_config") / f"{module}.json"
+        base_dir = _P("data/tetko_config").resolve()
+        cfg_path = (base_dir / f"{module}.json").resolve()
+        if cfg_path.parent != base_dir:
+            await event.answer([], cache_time=0, gallery=False)
+            return
         data = {}
         if cfg_path.exists():
             try:

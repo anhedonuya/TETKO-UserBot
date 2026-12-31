@@ -462,7 +462,7 @@ class Tek(Module):
             return
         await self._render_module_info(cb_event, mod, is_cb=True)
 
-    @command(name="tekhide", description="Скрыть/показать модуль")
+    @command(name="tekhide", description="Скрыть/показать модуль", only_for="owner")
     async def cmd_tekhide(self, event, args):
         await self._show_hide(event)
 
@@ -742,7 +742,7 @@ class Tek(Module):
             "        try: set, del, list",
         ]), parse_mode="html")
 
-    @command(name="tekcfg", description="System state")
+    @command(name="tekcfg", description="System state", only_for="owner")
     async def cmd_tekcfg(self, event, args):
         try:
             from core.tetko import shell as _sh
@@ -824,7 +824,7 @@ class Tek(Module):
         except Exception as _e:
             self.log.warning("[cfg] refresh failed: %s", _e)
 
-    @command(name="cfg", aliases=["mcfg", "moduleconfig"], description="Конфиги модулей")
+    @command(name="cfg", aliases=["mcfg", "moduleconfig"], description="Конфиги модулей", only_for="owner")
     async def cmd_cfg(self, event, args):
         self.log.debug(f"[cfg] вызвана, args={args!r}")
         if not args:
@@ -1048,7 +1048,7 @@ class Tek(Module):
 
     def _new_cfg_token(self, cb, module, key):
         import secrets as _sec
-        t = _sec.token_hex(3)
+        t = _sec.token_urlsafe(16)
         if not hasattr(self.kernel, "_cfg_pending"):
             self.kernel._cfg_pending = {}
         try:

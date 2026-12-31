@@ -51,8 +51,8 @@ CATEGORY_ROWS = [
 
 PRESETS = {
     "user":       {"label": "◇ User",       "access": {"modules": True, "inline": True, "callback": True, "aliases": True}},
-    "programmer": {"label": "◇ Programmer", "access": {"modules": True, "eval": True, "terminal": True, "loader": True, "inline": True, "callback": True, "aliases": True}},
-    "moderator":  {"label": "◇ Moderator",  "access": {"modules": True, "loader": True, "config": True, "security": True, "inline": True, "callback": True, "aliases": True}},
+    "programmer": {"label": "◇ Programmer", "access": {"modules": True, "eval": True, "terminal": True, "inline": True, "callback": True, "aliases": True}},
+    "moderator":  {"label": "◇ Moderator",  "access": {"modules": True, "config": True, "security": True, "inline": True, "callback": True, "aliases": True}},
     "admin":      {"label": "◇ Admin",      "access": {k: True for k in ACCESS_CATEGORIES}},
 }
 
@@ -1441,7 +1441,6 @@ class Trusted(Module):
             parse_mode="html",
         )
 
-    @watcher()
     @watcher()
     async def trusted_watcher(self, event):
         if not self.cfg.get("watcher_enabled", True):

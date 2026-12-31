@@ -46,7 +46,7 @@ class LogChat(Module):
         "en": "Log chat for errors and updates",
     }
 
-    @command(name="logchat", description="Лог-чат: показ, установка, тест")
+    @command(name="logchat", description="Лог-чат: показ, установка, тест", only_for="owner")
     async def cmd_logchat(self, event, args):
         cfg = _read_cfg()
 
